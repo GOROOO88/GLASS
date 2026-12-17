@@ -276,7 +276,7 @@ struct BrowserSettingsView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                             Button("Добавить") {
-                                browser.setSitePermission(domain: permissionDomain, camera: true, microphone: true)
+                                browser.setSitePermission(domain: permissionDomain, camera: false, microphone: false)
                                 permissionDomain = ""
                             }
                             .disabled(permissionDomain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -297,8 +297,8 @@ struct BrowserSettingsView: View {
                                     }
                                 }
                                 Toggle("Camera", isOn: Binding(
-                                    get: { browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? true },
-                                    set: { browser.setSitePermission(domain: site.domain, camera: $0, microphone: browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? true) }
+                                    get: { browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? false },
+                                    set: { browser.setSitePermission(domain: site.domain, camera: $0, microphone: browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? false) }
                                 ))
                                 Toggle("Microphone", isOn: Binding(
                                     get: { browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? true },
@@ -324,7 +324,7 @@ struct BrowserSettingsView: View {
                     } header: {
                         Text("Разрешения сайтов")
                     } footer: {
-                        Text("Запросы камеры и микрофона обрабатываются браузером. iOS не предоставляет приложению общего менеджера разрешений на геопозицию для каждого сайта.")
+                        Text("Камера и микрофон запрещены по умолчанию. Включай их отдельно в настройках браузера или для конкретного сайта. iOS не предоставляет приложению общего менеджера разрешений на геопозицию для каждого сайта.")
                     }
 
                     Section {
