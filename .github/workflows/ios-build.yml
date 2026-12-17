@@ -27,6 +27,9 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Verify default-deny media permissions
+        run: node --test scripts/ios-media-permission-check.mjs
+
       - name: Select Xcode
         run: |
           xcodebuild -version
