@@ -134,6 +134,23 @@ final class BrowserStore: ObservableObject {
            let savedSettings = try? JSONDecoder().decode(GlassBrowserSettings.self, from: data) {
             settings = savedSettings
         }
+        // One-time privacy migration: earlier builds defaulted camera/microphone to allowed.
+        // Revoke those implicit grants so every site must be explicitly opted in again.
+        let mediaPermissionMigrationKey = "glass.ios.mediaPermissions.safeDefaults.v1"
+        if !defaults.bool(forKey: mediaPermissionMigrationKey) {
+            settings.cameraAllowed = false
+            settings.microphoneAllowed = false
+            settings.sitePermissions = settings.sitePermissions.mapValues { permission in
+                var safePermission = permission
+                safePermission.cameraAllowed = false
+                safePermission.microphoneAllowed = false
+                return safePermission
+            }
+            if let safeSettings = try? JSONEncoder().encode(settings) {
+                defaults.set(safeSettings, forKey: settingsKey)
+            }
+            defaults.set(true, forKey: mediaPermissionMigrationKey)
+        }
         history = defaults.stringArray(forKey: historyKey) ?? []
         if let data = defaults.data(forKey: recentlyClosedKey),
            let saved = try? JSONDecoder().decode([RecentlyClosedTab].self, from: data) {
