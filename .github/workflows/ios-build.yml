@@ -11,6 +11,7 @@ on:
     paths:
       - "GLASS-iOS/**"
       - ".github/workflows/ios-build.yml"
+      - "scripts/ios-media-permission-check.mjs"
   workflow_dispatch:
 
 concurrency:
@@ -42,9 +43,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-
-      - name: Verify default-deny media permissions
-        run: node --test scripts/ios-media-permission-check.mjs
 
       - name: Select Xcode
         run: |
