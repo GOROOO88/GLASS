@@ -301,8 +301,8 @@ struct BrowserSettingsView: View {
                                     set: { browser.setSitePermission(domain: site.domain, camera: $0, microphone: browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? false) }
                                 ))
                                 Toggle("Microphone", isOn: Binding(
-                                    get: { browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? true },
-                                    set: { browser.setSitePermission(domain: site.domain, camera: browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? true, microphone: $0) }
+                                    get: { browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? false },
+                                    set: { browser.setSitePermission(domain: site.domain, camera: browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? false, microphone: $0) }
                                 ))
                             }
                             .listRowBackground(
