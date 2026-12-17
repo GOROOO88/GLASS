@@ -1,0 +1,26 @@
+name: GLASS service worker checks
+
+on:
+  push:
+    branches:
+      - fix/pwa-cache-safety
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "sw.js"
+      - "scripts/sw-smoke.test.mjs"
+      - ".github/workflows/sw-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  service-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/sw-smoke.test.mjs
