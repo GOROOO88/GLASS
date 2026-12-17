@@ -4,12 +4,13 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-const basicResponse = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, type: "basic", text: async () => body, clone() { return this; } });
+const basicResponse = (body, status = 200, type = "basic") => ({ ok: status >= 200 && status < 300, status, type, text: async () => body, clone() { return this; } });
 
 function createWorker({ fetchImpl, initialCache = new Map() }) {
   const listeners = {};
   const entries = new Map(initialCache);
   const writes = [];
+  const deleted = [];
   const cache = {
     async match(key) {
       const normalized = typeof key === "string" ? key : key.url;
@@ -32,7 +33,7 @@ function createWorker({ fetchImpl, initialCache = new Map() }) {
     caches: {
       open: async () => cache,
       keys: async () => ["glass-shell-v3", "glass-shell-v4"],
-      delete: async () => true
+      delete: async key => { deleted.push(key); return true; }
     },
     fetch: fetchImpl,
     URL,
@@ -43,6 +44,7 @@ function createWorker({ fetchImpl, initialCache = new Map() }) {
   return {
     listeners,
     writes,
+    deleted,
     entries,
     async request(request) {
       let pending = null;
@@ -91,4 +93,19 @@ test("offline missing assets return 503 instead of HTML", async () => {
   const response = await worker.request({ method: "GET", url: "https://glass.test/missing.css", mode: "same-origin" });
   assert.equal(response.status, 503);
   assert.equal(await response.text(), "Offline");
+});
+
+test("successful non-basic responses are never cached", async () => {
+  const worker = createWorker({ fetchImpl: async () => basicResponse("cross-origin", 200, "cors") });
+  const response = await worker.request({ method: "GET", url: "https://glass.test/app.js", mode: "same-origin" });
+  assert.equal(await response.text(), "cross-origin");
+  assert.deepEqual(worker.writes, []);
+});
+
+test("activation removes only old GLASS shell caches", async () => {
+  const worker = createWorker({ fetchImpl: async () => basicResponse("ok") });
+  let activation;
+  worker.listeners.activate({ waitUntil(value) { activation = value; } });
+  await activation;
+  assert.deepEqual(worker.deleted, ["glass-shell-v3"]);
 });
