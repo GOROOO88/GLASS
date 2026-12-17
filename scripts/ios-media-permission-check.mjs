@@ -29,3 +29,7 @@ test("one-time migration revokes implicit media grants from existing installs", 
   assert.match(store, /safePermission\.cameraAllowed\s*=\s*false/);
   assert.match(store, /safePermission\.microphoneAllowed\s*=\s*false/);
 });
+
+test("settings explain that old saved media grants are reset", () => {
+  assert.match(view, /После обновления сохранённые разрешения сброшены/);
+});
