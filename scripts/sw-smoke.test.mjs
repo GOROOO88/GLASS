@@ -32,7 +32,7 @@ function createWorker({ fetchImpl, initialCache = new Map() }) {
     },
     caches: {
       open: async () => cache,
-      keys: async () => ["glass-shell-v3", "glass-shell-v4"],
+      keys: async () => ["glass-shell-v3", "glass-shell-v4", "other-app-cache"],
       delete: async key => { deleted.push(key); return true; }
     },
     fetch: fetchImpl,
