@@ -276,7 +276,7 @@ struct BrowserSettingsView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                             Button("Добавить") {
-                                browser.setSitePermission(domain: permissionDomain, camera: true, microphone: true)
+                                browser.setSitePermission(domain: permissionDomain, camera: false, microphone: false)
                                 permissionDomain = ""
                             }
                             .disabled(permissionDomain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -297,12 +297,12 @@ struct BrowserSettingsView: View {
                                     }
                                 }
                                 Toggle("Camera", isOn: Binding(
-                                    get: { browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? true },
-                                    set: { browser.setSitePermission(domain: site.domain, camera: $0, microphone: browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? true) }
+                                    get: { browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? false },
+                                    set: { browser.setSitePermission(domain: site.domain, camera: $0, microphone: browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? false) }
                                 ))
                                 Toggle("Microphone", isOn: Binding(
-                                    get: { browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? true },
-                                    set: { browser.setSitePermission(domain: site.domain, camera: browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? true, microphone: $0) }
+                                    get: { browser.settings.sitePermissions[site.domain]?.microphoneAllowed ?? false },
+                                    set: { browser.setSitePermission(domain: site.domain, camera: browser.settings.sitePermissions[site.domain]?.cameraAllowed ?? false, microphone: $0) }
                                 ))
                             }
                             .listRowBackground(
@@ -324,7 +324,7 @@ struct BrowserSettingsView: View {
                     } header: {
                         Text("Разрешения сайтов")
                     } footer: {
-                        Text("Запросы камеры и микрофона обрабатываются браузером. iOS не предоставляет приложению общего менеджера разрешений на геопозицию для каждого сайта.")
+                        Text("Камера и микрофон выключены по умолчанию. После обновления сохранённые разрешения сброшены, поэтому включай доступ заново только для доверенных сайтов. iOS не предоставляет приложению общего менеджера разрешений на геопозицию для каждого сайта.")
                     }
 
                     Section {

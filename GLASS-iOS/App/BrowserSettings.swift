@@ -41,8 +41,9 @@ struct GlassBrowserSettings: Codable, Equatable {
     var searchEngine: GlassSearchEngine = .google
     var adBlockingEnabled = true
     var trackerBlockingEnabled = true
-    var cameraAllowed = true
-    var microphoneAllowed = true
+    // Camera and microphone access must always be explicitly opted in.
+    var cameraAllowed = false
+    var microphoneAllowed = false
     var startPage = "glass"
     var customStartPageURL = ""
     var clearPrivateDataOnClose = true
