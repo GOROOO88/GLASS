@@ -49,3 +49,10 @@ The first iOS source scaffold lives in `GLASS-iOS/App`. It is source code, not y
 - Phase 3: Android and Windows clients using their native browser components.
 - Phase 4: encrypted cloud sync and account/device management.
 - Phase 5: optional AI tools and advanced browser features.
+
+
+## Media permission defaults
+
+- Camera and microphone access are denied by default in GLASS iOS.
+- A site-specific permission is opt-in and starts with both permissions disabled.
+- Users can explicitly enable camera or microphone globally, or for a single site, in browser settings.
