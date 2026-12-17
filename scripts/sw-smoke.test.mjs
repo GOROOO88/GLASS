@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+const basicResponse = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, type: "basic", text: async () => body, clone() { return this; } });
 
 function createWorker({ fetchImpl, initialCache = new Map() }) {
   const listeners = {};
@@ -59,14 +60,14 @@ test("only same-origin GET shell requests are intercepted", async () => {
 });
 
 test("successful shell responses are cached", async () => {
-  const worker = createWorker({ fetchImpl: async () => new Response("fresh", { status: 200 }) });
+  const worker = createWorker({ fetchImpl: async () => basicResponse("fresh", 200) });
   const response = await worker.request({ method: "GET", url: "https://glass.test/app.js", mode: "same-origin" });
   assert.equal(await response.text(), "fresh");
   assert.deepEqual(worker.writes, ["https://glass.test/app.js"]);
 });
 
 test("failed HTTP responses are never cached", async () => {
-  const worker = createWorker({ fetchImpl: async () => new Response("not found", { status: 404 }) });
+  const worker = createWorker({ fetchImpl: async () => basicResponse("not found", 404) });
   const response = await worker.request({ method: "GET", url: "https://glass.test/missing.css", mode: "same-origin" });
   assert.equal(response.status, 404);
   assert.deepEqual(worker.writes, []);
