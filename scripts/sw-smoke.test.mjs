@@ -24,6 +24,7 @@ function createWorker({ fetchImpl, initialCache = new Map() }) {
   const sandbox = {
     self: {
       location: { origin: "https://glass.test" },
+      addEventListener(name, listener) { listeners[name] = listener; },
       clients: { claim: async () => {} },
       skipWaiting: async () => {}
     },
