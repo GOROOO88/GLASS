@@ -92,7 +92,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<WebView2?> AddTabAsync(string? address = null)
+    private async Task<WebView2?> AddTabAsync(string? address = null, bool forPopup = false)
     {
         if (_environment is null) return null;
 
@@ -175,7 +175,7 @@ public partial class MainWindow : Window
             var deferral = args.GetDeferral();
             try
             {
-                var newView = await AddTabAsync();
+                var newView = await AddTabAsync(forPopup: true);
                 if (newView?.CoreWebView2 is { } newCore)
                     args.NewWindow = newCore;
                 else
@@ -197,10 +197,13 @@ public partial class MainWindow : Window
                 StatusText.Text = "Вкладка перезапущена после сбоя процесса";
         };
 
-        if (string.IsNullOrWhiteSpace(address))
-            core.NavigateToString(NewTabHtml);
-        else
-            Navigate(view, address);
+        if (!forPopup)
+        {
+            if (string.IsNullOrWhiteSpace(address))
+                core.NavigateToString(NewTabHtml);
+            else
+                Navigate(view, address);
+        }
         PersistOpenTabs();
 
         return view;
