@@ -1,5 +1,8 @@
 using System.IO;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GLASS.Windows.Models;
 
@@ -9,6 +12,7 @@ public sealed class BrowserData
     public List<BrowserBookmark> Bookmarks { get; set; } = [];
     public List<BrowserClosedTab> RecentlyClosed { get; set; } = [];
     public List<BrowserSessionTab> OpenTabs { get; set; } = [];
+    public List<BrowserDownloadEntry> Downloads { get; set; } = [];
     public BrowserPreferences Preferences { get; set; } = new();
 
     public static BrowserData Load(string path)
@@ -21,6 +25,7 @@ public sealed class BrowserData
             data.Bookmarks ??= [];
             data.RecentlyClosed ??= [];
             data.OpenTabs ??= [];
+            data.Downloads ??= [];
             data.Preferences ??= new BrowserPreferences();
             return data;
         }
@@ -46,6 +51,74 @@ public sealed class BrowserPreferences
     public bool ShowSidebar { get; set; } = true;
     public bool ShowBookmarksBar { get; set; } = true;
     public bool RestoreSession { get; set; } = true;
+}
+
+
+public sealed class BrowserDownloadEntry : INotifyPropertyChanged
+{
+    private string _status = "Загружается";
+    private long _bytesReceived;
+    private long _totalBytes;
+
+    public string Name { get; set; } = "download";
+    public string Url { get; set; } = "";
+    public string FilePath { get; set; } = "";
+    public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public string Status
+    {
+        get => _status;
+        set { if (_status == value) return; _status = value; OnPropertyChanged(); }
+    }
+
+    public long BytesReceived
+    {
+        get => _bytesReceived;
+        set
+        {
+            if (_bytesReceived == value) return;
+            _bytesReceived = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Progress));
+            OnPropertyChanged(nameof(ProgressText));
+        }
+    }
+
+    public long TotalBytes
+    {
+        get => _totalBytes;
+        set
+        {
+            if (_totalBytes == value) return;
+            _totalBytes = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Progress));
+            OnPropertyChanged(nameof(ProgressText));
+        }
+    }
+
+    [JsonIgnore]
+    public double Progress => TotalBytes > 0
+        ? Math.Clamp(BytesReceived * 100d / TotalBytes, 0, 100)
+        : 0;
+
+    [JsonIgnore]
+    public string ProgressText => TotalBytes > 0
+        ? $"{FormatBytes(BytesReceived)} / {FormatBytes(TotalBytes)}"
+        : FormatBytes(BytesReceived);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} Б";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024d:0.0} КБ";
+        if (bytes < 1024L * 1024 * 1024) return $"{bytes / (1024d * 1024):0.0} МБ";
+        return $"{bytes / (1024d * 1024 * 1024):0.00} ГБ";
+    }
 }
 
 public sealed record BrowserHistoryEntry(string Title, string Url, DateTimeOffset VisitedAt);
