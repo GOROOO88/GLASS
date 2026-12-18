@@ -32,6 +32,7 @@ public partial class MainWindow : Window
           button{border:0;border-radius:10px;padding:0 18px;background:#a78bfa;color:#171225;
           font-weight:700;cursor:pointer}
           small{display:block;margin-top:18px;color:#777184;font:9px Consolas,monospace}
+          .privacy-note{color:#d8c8ff;font:12px Segoe UI,Arial,sans-serif;line-height:1.5;margin:0 0 18px}
         </style>
         <main>
           <div class="mark">◈</div><div class="eyebrow">YOUR SPACE / YOUR WEB</div>
@@ -51,12 +52,26 @@ public partial class MainWindow : Window
 
     private readonly string _appFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GLASS");
+    private readonly bool _isPrivate;
     private CoreWebView2Environment? _environment;
     private BrowserData _data = new();
     private bool _restoringSession;
     private string DataPath => Path.Combine(_appFolder, "browser-data.json");
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow() : this(isPrivate: false) { }
+
+    public MainWindow(bool isPrivate)
+    {
+        _isPrivate = isPrivate;
+        InitializeComponent();
+
+        if (_isPrivate)
+        {
+            ProfileModeText.Text = "◉ PRIVATE WINDOW";
+            ProfileModeText.ToolTip = "История и данные сайтов не сохраняются после закрытия всех приватных окон";
+            Title = "GLASS · Приватное окно";
+        }
+    }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
@@ -64,12 +79,19 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(_appFolder);
             _data = BrowserData.Load(DataPath);
+            if (_isPrivate)
+            {
+                _data.History = [];
+                _data.RecentlyClosed = [];
+                _data.OpenTabs = [];
+                _data.Downloads = [];
+            }
             InitializeDownloads();
             _data.Preferences ??= new BrowserPreferences();
             ApplyPreferences();
             var userDataFolder = Path.Combine(_appFolder, "WebView2");
             _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-            var savedTabs = _data.Preferences.RestoreSession
+            var savedTabs = !_isPrivate && _data.Preferences.RestoreSession
                 ? _data.OpenTabs.Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank").Take(20).ToList()
                 : new List<BrowserSessionTab>();
             _restoringSession = true;
@@ -86,7 +108,9 @@ public partial class MainWindow : Window
                 _restoringSession = false;
             }
             PersistOpenTabs();
-            StatusText.Text = "Профиль готов · данные хранятся локально";
+            StatusText.Text = _isPrivate
+                ? "Приватное окно · история и данные сайтов не сохраняются; скачанные файлы остаются на устройстве"
+                : "Профиль готов · данные хранятся локально";
         }
         catch (Exception ex)
         {
@@ -101,7 +125,13 @@ public partial class MainWindow : Window
     {
         if (_environment is null) return null;
 
-        var view = new WebView2();
+        var view = new WebView2
+        {
+            CreationProperties = new CoreWebView2CreationProperties
+            {
+                IsInPrivateModeEnabled = _isPrivate
+            }
+        };
         var tab = new TabItem();
         var title = new TextBlock
         {
@@ -172,7 +202,7 @@ public partial class MainWindow : Window
         {
             var name = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Новая вкладка" : core.DocumentTitle;
             title.Text = name;
-            if (BrowserTabs.SelectedItem == tab) Title = name + " · GLASS";
+            if (BrowserTabs.SelectedItem == tab) Title = FormatWindowTitle(name);
         };
 
         core.NewWindowRequested += async (_, args) =>
@@ -205,7 +235,16 @@ public partial class MainWindow : Window
         if (!forPopup)
         {
             if (string.IsNullOrWhiteSpace(address))
-                core.NavigateToString(NewTabHtml.Replace("https://duckduckgo.com/?q=", GetSearchUrlPrefix(), StringComparison.Ordinal));
+            {
+                var newTabHtml = NewTabHtml;
+                if (_isPrivate)
+                {
+                    newTabHtml = newTabHtml
+                        .Replace("ЛОКАЛЬНЫЙ ПРОФИЛЬ · WEBVIEW2", "ПРИВАТНЫЙ РЕЖИМ · ИСТОРИЯ НЕ СОХРАНЯЕТСЯ", StringComparison.Ordinal)
+                        .Replace("<form id=\"search\">", "<p class=\"privacy-note\">История, cookies и данные сайтов не сохранятся. Файлы останутся на компьютере; сайты, поисковик и сеть всё равно видят трафик.</p><form id=\"search\">", StringComparison.Ordinal);
+                }
+                core.NavigateToString(newTabHtml.Replace("https://duckduckgo.com/?q=", GetSearchUrlPrefix(), StringComparison.Ordinal));
+            }
             else
                 Navigate(view, address);
         }
@@ -255,8 +294,14 @@ public partial class MainWindow : Window
         BrowserHost.Children.Add(tab.View);
         var currentUrl = tab.View.Source?.ToString();
         AddressBox.Text = IsAllowedUrl(currentUrl) && currentUrl != "about:blank" ? currentUrl! : "";
-        Title = tab.View.CoreWebView2?.DocumentTitle is { Length: > 0 } title ? title + " · GLASS" : "GLASS";
+        Title = FormatWindowTitle(tab.View.CoreWebView2?.DocumentTitle);
         UpdateNavigationButtons(tab.View);
+    }
+
+    private string FormatWindowTitle(string? pageTitle)
+    {
+        var title = string.IsNullOrWhiteSpace(pageTitle) ? "GLASS" : pageTitle + " · GLASS";
+        return _isPrivate ? title + " · Приватное окно" : title;
     }
 
     private void UpdateNavigationButtons(WebView2 view)
@@ -293,12 +338,25 @@ public partial class MainWindow : Window
 
     private async void NewTabButton_Click(object sender, RoutedEventArgs e) => await AddTabAsync();
 
+    private void PrivateWindowButton_Click(object sender, RoutedEventArgs e) => OpenPrivateWindow();
+
+    private void OpenPrivateWindow()
+    {
+        var window = new MainWindow(isPrivate: true)
+        {
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        window.Show();
+        window.Activate();
+    }
+
     private async void CloseTab(TabItem tab)
     {
         if (tab.Tag is TabEntry entry)
         {
             var url = entry.View.Source?.ToString();
-            if (IsAllowedUrl(url) && url != "about:blank")
+            if (!_isPrivate && IsAllowedUrl(url) && url != "about:blank")
             {
                 _data.RecentlyClosed.Insert(0, new BrowserClosedTab(
                     string.IsNullOrWhiteSpace(entry.View.CoreWebView2?.DocumentTitle) ? url! : entry.View.CoreWebView2!.DocumentTitle,
@@ -345,7 +403,9 @@ public partial class MainWindow : Window
         _data.Bookmarks.Insert(0, new BrowserBookmark(
             string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
         SaveData();
-        StatusText.Text = "Добавлено в закладки";
+        StatusText.Text = _isPrivate
+            ? "Закладка доступна только до закрытия приватного окна"
+            : "Добавлено в закладки";
     }
 
     private void MoreButton_Click(object sender, RoutedEventArgs e)
@@ -396,7 +456,7 @@ public partial class MainWindow : Window
 
     private void RecordHistory(string? url, string? title)
     {
-        if (!IsAllowedUrl(url) || url == "about:blank") return;
+        if (_isPrivate || !IsAllowedUrl(url) || url == "about:blank") return;
         PersistOpenTabs();
         _data.History.Insert(0, new BrowserHistoryEntry(
             string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
@@ -406,7 +466,7 @@ public partial class MainWindow : Window
 
     private void PersistOpenTabs()
     {
-        if (_restoringSession) return;
+        if (_isPrivate || _restoringSession) return;
         _data.OpenTabs = BrowserTabs.Items.OfType<TabItem>()
             .Select(item => item.Tag as TabEntry)
             .Where(entry => entry is not null)
@@ -421,12 +481,14 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (_isPrivate) return;
         PersistOpenTabs();
         SaveData();
     }
 
     private void SaveData()
     {
+        if (_isPrivate) return;
         try { _data.Save(DataPath); }
         catch (Exception ex) { StatusText.Text = "Не удалось сохранить профиль: " + ex.Message; }
     }
@@ -453,6 +515,13 @@ public partial class MainWindow : Window
         if (e.Key == Key.T && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
         {
             _ = RestoreClosedTabAsync();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.N && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            OpenPrivateWindow();
             e.Handled = true;
             return;
         }
@@ -502,3 +571,4 @@ public partial class MainWindow : Window
 }
 
 internal sealed record TabEntry(WebView2 View, TextBlock Title);
+

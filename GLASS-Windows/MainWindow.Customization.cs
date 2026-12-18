@@ -88,7 +88,9 @@ public partial class MainWindow
         ApplyPreferences();
         SaveData();
         HideSettingsDrawer();
-        StatusText.Text = "Настройки GLASS сохранены";
+        StatusText.Text = _isPrivate
+            ? "Настройки этого приватного окна применены до его закрытия"
+            : "Настройки GLASS сохранены";
     }
 
     private void ApplyPreferences()
@@ -249,7 +251,9 @@ public partial class MainWindow
             _data.Downloads.Insert(0, entry);
             _downloadItems.Insert(0, entry);
             SaveData();
-            StatusText.Text = "Загрузка: " + suggestedName;
+            StatusText.Text = _isPrivate
+                ? "Файл сохранится на устройстве; история загрузок не сохраняется"
+                : "Загрузка: " + suggestedName;
 
             operation.BytesReceivedChanged += (_, _) => Dispatcher.Invoke(() =>
             {
@@ -307,3 +311,4 @@ public partial class MainWindow
             _ => "https://duckduckgo.com/?q="
         };
 }
+

@@ -30,6 +30,9 @@
                             ToolTip="Недавно закрытые вкладки" Click="MoreButton_Click" />
                     <Button Content="↓" FontSize="18" Height="44" Margin="2,3"
                             ToolTip="Загрузки" Click="DownloadsButton_Click" />
+                    <Button Content="◉" FontSize="18" Height="44" Margin="2,3"
+                            ToolTip="Новое приватное окно (Ctrl+Shift+N)"
+                            Click="PrivateWindowButton_Click" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <TextBlock Text="LOCAL" Foreground="{DynamicResource GlassMuted}"
@@ -71,7 +74,7 @@
                                 VerticalAlignment="Center">
                         <Border Background="{DynamicResource GlassSurfaceRaised}"
                                 CornerRadius="8" Padding="9,5" Margin="0,0,8,0">
-                            <TextBlock Text="● LOCAL PROFILE" FontSize="8"
+                            <TextBlock x:Name="ProfileModeText" Text="● LOCAL PROFILE" FontSize="8"
                                        Foreground="{DynamicResource GlassAccent}" />
                         </Border>
                         <TextBlock Text="●" Foreground="#78D7A5" FontSize="9"
@@ -270,3 +273,4 @@
         </Grid>
     </Grid>
 </Window>
+
