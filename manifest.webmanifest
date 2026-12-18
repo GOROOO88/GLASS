@@ -1,1 +1,1 @@
-{"name":"GLASS Browser","short_name":"GLASS","start_url":"./","display":"standalone","background_color":"#111019","theme_color":"#111019","description":"Browse differently."}
+{"name":"GLASS Browser","short_name":"GLASS","start_url":"./","scope":"./","display":"standalone","display_override":["window-controls-overlay","standalone"],"background_color":"#090a12","theme_color":"#090a12","description":"Private browsing workspace for iPhone and desktop."}
