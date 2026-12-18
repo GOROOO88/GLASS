@@ -16,8 +16,8 @@ test('GLASS metadata is descriptive and branded', () => {
 });
 
 test('GLASS loads both product stylesheets and the install manifest', () => {
-  assert.match(html, /href="\.\/styles\.css\?v=desktop-02"/);
-  assert.match(html, /href="\.\/design-refresh\.css\?v=desktop-02"/);
+  assert.match(html, /href="\.\/styles\.css\?v=desktop-03"/);
+  assert.match(html, /href="\.\/design-refresh\.css\?v=desktop-03"/);
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(html, /assets\/glass-icon\.svg/);
   assert.match(manifest, /glass-icon\.svg/);
