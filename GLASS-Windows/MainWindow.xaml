@@ -200,9 +200,16 @@
                                     <ComboBoxItem Content="Rose" />
                                 </ComboBox>
                                 <TextBlock Text="Плотность интерфейса" FontSize="12" Margin="0,0,0,6" />
-                                <ComboBox x:Name="DensityBox" Height="36" Margin="0,0,0,18">
+                                <ComboBox x:Name="DensityBox" Height="36" Margin="0,0,0,14">
                                     <ComboBoxItem Content="Comfortable" />
                                     <ComboBoxItem Content="Compact" />
+                                </ComboBox>
+                                <TextBlock Text="Поисковик по умолчанию" FontSize="12" Margin="0,0,0,6" />
+                                <ComboBox x:Name="SearchEngineBox" Height="36" Margin="0,0,0,18">
+                                    <ComboBoxItem Content="DuckDuckGo" />
+                                    <ComboBoxItem Content="Google" />
+                                    <ComboBoxItem Content="Bing" />
+                                    <ComboBoxItem Content="Brave Search" />
                                 </ComboBox>
 
                                 <Border Height="1" Background="{DynamicResource GlassBorder}" Margin="0,0,0,18" />
