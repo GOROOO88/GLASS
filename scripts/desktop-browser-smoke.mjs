@@ -52,6 +52,7 @@ try {
   const reopened = await page.evaluate(() => window.__glassOpened[1] || null);
   assert.equal(reopened?.url, "https://example.com/");
   assert.equal(await page.evaluate(() => window.__glassOpenerCleared), true);
+  await page.keyboard.press("Escape");
 
   // The desktop strip mirrors saved tabs and supports close / restore shortcuts.
   assert.equal(await page.locator(".desktop-tab-entry").count(), 1);
