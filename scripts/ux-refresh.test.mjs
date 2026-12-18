@@ -25,12 +25,12 @@ test('GLASS loads both product stylesheets and the install manifest', () => {
 
 test('desktop browser shell exposes navigation, address bar and tab controls', () => {
   assert.ok(html.includes('class="desktop-rail"'));
-  for (const id of ['desktopTabsButton','desktopTabsButtonTop','desktopNewTabButton','searchForm','searchInput','backButton','forwardButton','appDialog','dialogContent']) {
+  for (const id of ['desktopTabsButton','desktopTabsButtonTop','desktopNewTabButton','desktopTabStrip','desktopTabItems','searchForm','searchInput','backButton','forwardButton','appDialog','dialogContent']) {
     assert.ok(html.includes(`id="${id}"`), `missing browser control: ${id}`);
   }
   assert.match(css, /@media\s*\(min-width:\s*1000px\)/);
   assert.match(css, /\.desktop-rail/);
-  assert.match(css, /\.browser-toolbar/);
+  assert.match(css, /\.browser-toolbar/);\n  assert.match(css, /\.desktop-tab-entry/);\n  assert.match(css, /\.recent-item/);
 });
 
 test('desktop searches open external sites in a separate browser tab', () => {
@@ -38,7 +38,7 @@ test('desktop searches open external sites in a separate browser tab', () => {
   assert.match(app, /window\.matchMedia\("\(min-width: 1000px\)"\)/);
   assert.match(app, /key==="l"/);
   assert.match(app, /key==="t"/);
-  assert.match(app, /key==="e"/);
+  assert.match(app, /key==="e"/);\n  assert.match(app, /key==="t"&&event.shiftKey/);\n  assert.match(app, /data-desktop-open/);\n  assert.match(app, /data-desktop-close/);\n  assert.match(app, /function restoreClosedTab/);\n  assert.match(app, /glass-recent-closed/);\n  assert.match(app, /if(!glassPrivateMode)glassPrivateTabs=\[\]/);
   assert.match(app, /\$\("#desktopTabsButton"\)\.addEventListener\("click",\(\)=>listPanel\("tabs"\)\)/);
 });
 
