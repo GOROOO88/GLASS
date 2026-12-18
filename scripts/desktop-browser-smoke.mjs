@@ -33,7 +33,8 @@ try {
   await page.keyboard.press("Control+T");
   assert.equal(await page.locator("#searchInput").inputValue(), "");
   await page.locator("#desktopTabsButton").click();
-  await page.locator("#appDialog[open]").waitFor();
+  const dialogOpen = await page.locator("#appDialog").evaluate(element => element.open);
+  assert.equal(dialogOpen, true, `tab manager did not open; page errors: ${pageErrors.join(" | ")}`);
   await page.keyboard.press("Escape");
   await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "E", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })));
   await page.locator("#appDialog[open]").waitFor();
