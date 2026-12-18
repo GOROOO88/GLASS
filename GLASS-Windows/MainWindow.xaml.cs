@@ -226,6 +226,8 @@ public partial class MainWindow : Window
     private void BrowserTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ActiveTab is not { } tab) return;
+        BrowserHost.Children.Clear();
+        BrowserHost.Children.Add(tab.View);
         AddressBox.Text = tab.View.Source?.ToString() ?? "";
         Title = tab.View.CoreWebView2?.DocumentTitle is { Length: > 0 } title ? title + " · GLASS" : "GLASS";
         UpdateNavigationButtons(tab.View);
@@ -301,7 +303,7 @@ public partial class MainWindow : Window
             bookmarks.Items.Add(entry);
         }
 
-        var history = new MenuMenuItem { Header = "Недавняя история" };
+        var history = new MenuItem { Header = "Недавняя история" };
         if (_data.History.Count == 0)
             history.Items.Add(new MenuItem { Header = "Пока пусто", IsEnabled = false });
         foreach (var item in _data.History.Take(15))
