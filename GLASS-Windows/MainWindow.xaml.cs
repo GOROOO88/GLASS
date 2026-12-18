@@ -402,8 +402,9 @@ public partial class MainWindow : Window
         _data.OpenTabs = BrowserTabs.Items.OfType<TabItem>()
             .Select(item => item.Tag as TabEntry)
             .Where(entry => entry is not null)
+            .Select(entry => entry!)
             .Select(entry => new BrowserSessionTab(
-                string.IsNullOrWhiteSpace(entry!.View.CoreWebView2?.DocumentTitle) ? "Новая вкладка" : entry.View.CoreWebView2!.DocumentTitle,
+                string.IsNullOrWhiteSpace(entry.View.CoreWebView2?.DocumentTitle) ? "Новая вкладка" : entry.View.CoreWebView2!.DocumentTitle,
                 entry.View.Source?.ToString() ?? ""))
             .Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank")
             .Take(20)
