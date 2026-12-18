@@ -28,7 +28,7 @@ test('refresh stylesheet preserves keyboard and reduced-motion support', () => {
 });
 
 test('tab host labels tolerate malformed saved URLs', () => {
-  const declaration = app.match(/function safeHostLabel\(value\) \{[\s\S]*?\n\}/)?.[0];
+  const declaration = app.match(/function safeHostLabel\(value\)\s*\{[\s\S]*?\n\}/)?.[0];
   assert.ok(declaration, 'safeHostLabel should be defined');
   const safeHostLabel = vm.runInNewContext('(' + declaration + ')', { URL });
   assert.equal(safeHostLabel('https://www.example.com/path'), 'E');
