@@ -159,7 +159,7 @@ public partial class MainWindow : Window
             var deferral = args.GetDeferral();
             try
             {
-                var newView = await AddTabAsync(args.Uri);
+                var newView = await AddTabAsync();
                 if (newView?.CoreWebView2 is { } newCore)
                     args.NewWindow = newCore;
                 else
@@ -228,7 +228,8 @@ public partial class MainWindow : Window
         if (ActiveTab is not { } tab) return;
         BrowserHost.Children.Clear();
         BrowserHost.Children.Add(tab.View);
-        AddressBox.Text = tab.View.Source?.ToString() ?? "";
+        var currentUrl = tab.View.Source?.ToString();
+        AddressBox.Text = IsAllowedUrl(currentUrl) && currentUrl != "about:blank" ? currentUrl! : "";
         Title = tab.View.CoreWebView2?.DocumentTitle is { Length: > 0 } title ? title + " · GLASS" : "GLASS";
         UpdateNavigationButtons(tab.View);
     }
