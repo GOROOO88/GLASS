@@ -133,6 +133,13 @@ function settingsPanel(){show(panelHead("PREFERENCES","Settings","Tune the brows
  '<div class="panel-list"><button class="panel-row" id="settingsAppearance"><span class="row-icon">◐</span><span class="row-main"><strong>Appearance</strong><small>Theme, blur, transparency and shape</small></span><span class="row-trail">›</span></button><div class="panel-row static-row"><span class="row-icon">☼</span><span class="row-main"><strong>Reduce motion</strong><small>Respect device accessibility setting</small></span><span class="row-trail">Auto</span></div><div class="panel-row static-row"><span class="row-icon">☁</span><span class="row-main"><strong>Sync</strong><small>Cloud sync will be connected later</small></span><span class="row-trail">Soon</span></div></div>')}
 $("#menuButton").addEventListener("click",menuPanel);
 $("#desktopTabsButton").addEventListener("click",()=>listPanel("tabs"));
+document.addEventListener("keydown",event=>{
+ const modifier=event.ctrlKey||event.metaKey;
+ if(!modifier||event.altKey)return;
+ const key=event.key.toLowerCase();
+ if(key==="l"){event.preventDefault();const input=$("#searchInput");input.focus();input.select()}
+ if(key==="t"){event.preventDefault();if(event.shiftKey)listPanel("tabs");else{const input=$("#searchInput");input.value="";input.focus()}}
+});
 $("#spaceButton").addEventListener("click",spacesPanel);
 $("#manageSpaces").addEventListener("click",spacesPanel);
 $("#libraryButton").addEventListener("click",()=>listPanel("library"));
