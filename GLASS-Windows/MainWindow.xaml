@@ -201,18 +201,31 @@
                                     <ComboBoxItem Content="Frost" />
                                 </ComboBox>
                                 <TextBlock Text="Акцентный цвет" FontSize="12" Margin="0,0,0,6" />
-                                <ComboBox x:Name="AccentBox" Height="36" Margin="0,0,0,14">
+                                <ComboBox x:Name="AccentBox" Height="36" Margin="0,0,0,10">
                                     <ComboBoxItem Content="Violet" />
                                     <ComboBoxItem Content="Cyan" />
                                     <ComboBoxItem Content="Emerald" />
                                     <ComboBoxItem Content="Amber" />
                                     <ComboBoxItem Content="Rose" />
                                 </ComboBox>
+                                <TextBlock Text="Свой цвет · HEX" FontSize="12" Margin="0,0,0,6" />
+                                <TextBox x:Name="CustomAccentBox" Height="34" Margin="0,0,0,14"
+                                         ToolTip="Например, #A78BFA или #62D8E8" />
                                 <TextBlock Text="Плотность интерфейса" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox x:Name="DensityBox" Height="36" Margin="0,0,0,14">
                                     <ComboBoxItem Content="Comfortable" />
                                     <ComboBoxItem Content="Compact" />
                                 </ComboBox>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Прозрачность панелей" FontSize="12" />
+                                    <TextBlock x:Name="SurfaceOpacityLabel" DockPanel.Dock="Right"
+                                               Text="92%" FontSize="10"
+                                               Foreground="{DynamicResource GlassAccent}" />
+                                </DockPanel>
+                                <Slider x:Name="SurfaceOpacitySlider" Minimum="65" Maximum="100"
+                                        Value="92" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Height="26" Margin="0,0,0,16"
+                                        ValueChanged="SurfaceOpacitySlider_ValueChanged" />
                                 <TextBlock Text="Поисковик по умолчанию" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox x:Name="SearchEngineBox" Height="36" Margin="0,0,0,18">
                                     <ComboBoxItem Content="DuckDuckGo" />
