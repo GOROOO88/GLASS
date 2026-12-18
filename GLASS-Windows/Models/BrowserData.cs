@@ -68,7 +68,13 @@ public sealed class BrowserDownloadEntry : INotifyPropertyChanged
     public string Status
     {
         get => _status;
-        set { if (_status == value) return; _status = value; OnPropertyChanged(); }
+        set
+        {
+            if (_status == value) return;
+            _status = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Progress));
+        }
     }
 
     public long BytesReceived
