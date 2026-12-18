@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(_appFolder);
             _data = BrowserData.Load(DataPath);
+            InitializeDownloads();
             _data.Preferences ??= new BrowserPreferences();
             ApplyPreferences();
             var userDataFolder = Path.Combine(_appFolder, "WebView2");
@@ -137,6 +138,7 @@ public partial class MainWindow : Window
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.IsZoomControlEnabled = true;
         core.Settings.AreBrowserAcceleratorKeysEnabled = true;
+        core.DownloadStarting += Core_DownloadStarting;
 
         core.NavigationStarting += (_, args) =>
         {
