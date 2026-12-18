@@ -132,6 +132,7 @@ content.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()
 function settingsPanel(){show(panelHead("PREFERENCES","Settings","Tune the browser without leaving its visual system.")+
  '<div class="panel-list"><button class="panel-row" id="settingsAppearance"><span class="row-icon">◐</span><span class="row-main"><strong>Appearance</strong><small>Theme, blur, transparency and shape</small></span><span class="row-trail">›</span></button><div class="panel-row static-row"><span class="row-icon">☼</span><span class="row-main"><strong>Reduce motion</strong><small>Respect device accessibility setting</small></span><span class="row-trail">Auto</span></div><div class="panel-row static-row"><span class="row-icon">☁</span><span class="row-main"><strong>Sync</strong><small>Cloud sync will be connected later</small></span><span class="row-trail">Soon</span></div></div>')}
 $("#menuButton").addEventListener("click",menuPanel);
+$("#desktopTabsButton").addEventListener("click",()=>listPanel("tabs"));
 $("#spaceButton").addEventListener("click",spacesPanel);
 $("#manageSpaces").addEventListener("click",spacesPanel);
 $("#libraryButton").addEventListener("click",()=>listPanel("library"));
@@ -302,5 +303,5 @@ function search(q){
     const tabs=readList("glass-tabs");
     tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));
   }
-  window.location.assign(url);
+  if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)window.location.assign(url)}else window.location.assign(url);
 }
