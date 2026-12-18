@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <SolidColorBrush x:Key="GlassCanvas" Color="#090A12" />
         <SolidColorBrush x:Key="GlassSurface" Color="#11111B" />
         <SolidColorBrush x:Key="GlassSurfaceRaised" Color="#191827" />
         <SolidColorBrush x:Key="GlassBorder" Color="#302A43" />
@@ -10,9 +11,9 @@
         <SolidColorBrush x:Key="GlassText" Color="#E9E4F4" />
         <SolidColorBrush x:Key="GlassMuted" Color="#918AA3" />
         <Style TargetType="{x:Type Button}">
-            <Setter Property="Foreground" Value="{StaticResource GlassText}" />
-            <Setter Property="Background" Value="{StaticResource GlassSurfaceRaised}" />
-            <Setter Property="BorderBrush" Value="{StaticResource GlassBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
+            <Setter Property="Background" Value="{DynamicResource GlassSurfaceRaised}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="12,7" />
             <Setter Property="Margin" Value="3,0" />
@@ -30,7 +31,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="ButtonBorder" Property="Background" Value="#252039" />
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#6D5A9B" />
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource GlassAccent}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ButtonBorder" Property="RenderTransform">
@@ -46,51 +47,66 @@
             </Setter>
         </Style>
         <Style TargetType="{x:Type TextBox}">
-            <Setter Property="Foreground" Value="{StaticResource GlassText}" />
-            <Setter Property="Background" Value="#0D0C15" />
-            <Setter Property="BorderBrush" Value="#3A3150" />
+            <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
+            <Setter Property="Background" Value="{DynamicResource GlassCanvas}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="13,9" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="CaretBrush" Value="{StaticResource GlassAccent}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource GlassAccent}" />
             <Setter Property="SelectionBrush" Value="#7256B6" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <Style TargetType="{x:Type ComboBox}">
+            <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
+            <Setter Property="Background" Value="{DynamicResource GlassSurfaceRaised}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style TargetType="{x:Type CheckBox}">
+            <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
         <Style TargetType="{x:Type TabControl}">
-            <Setter Property="Background" Value="#11111B" />
+            <Setter Property="Background" Value="{DynamicResource GlassSurface}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="4,3" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type TabControl}">
                         <Border Background="{TemplateBinding Background}">
-                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local" /></ScrollViewer>
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local" />
+                            </ScrollViewer>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
         <Style TargetType="{x:Type TabItem}">
-            <Setter Property="Foreground" Value="#A9A2B8" />
-            <Setter Property="Background" Value="#171522" />
+            <Setter Property="Foreground" Value="{DynamicResource GlassMuted}" />
+            <Setter Property="Background" Value="{DynamicResource GlassSurfaceRaised}" />
             <Setter Property="Padding" Value="10,7" />
             <Setter Property="Margin" Value="3,2" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type TabItem}">
                         <Border x:Name="TabBorder" Background="{TemplateBinding Background}"
-                                BorderBrush="#2D273E" BorderThickness="1" CornerRadius="9"
-                                Padding="{TemplateBinding Padding}">
+                                BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
+                                CornerRadius="9" Padding="{TemplateBinding Padding}">
                             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="TabBorder" Property="Background" Value="#29223D" />
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#8066C4" />
-                                <Setter Property="Foreground" Value="#F0EAFE" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource GlassAccent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#594A7A" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource GlassAccent}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
