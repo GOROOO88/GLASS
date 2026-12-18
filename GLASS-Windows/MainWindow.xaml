@@ -111,6 +111,8 @@
                         <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="BackButton" Grid.Column="0" Content="‹" FontSize="23"
                             Padding="0" Click="BackButton_Click" ToolTip="Назад (Alt+←)"
@@ -136,6 +138,8 @@
                             ToolTip="Загрузки" />
                     <Button Grid.Column="8" Content="✧" FontSize="21" Padding="0"
                             Click="SettingsButton_Click" ToolTip="Студия тем" />
+                    <Button Grid.Column="9" Content="✦" FontSize="20" Padding="0"
+                            Click="AskButton_Click" ToolTip="Чат Gemini" />
                 </Grid>
             </Border>
 

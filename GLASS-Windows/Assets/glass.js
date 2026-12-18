@@ -211,10 +211,28 @@
     };
   }
   function ask() {
+    let panel=document.querySelector(".ask-panel");
+    if(panel) { panel.remove(); return; }
+    panel=document.createElement("section");
+    panel.className="ask-panel glass";
+    panel.setAttribute("aria-label","Чат Gemini");
+    panel.innerHTML='<header><strong>'+icon("spark")+' Ask · Gemini</strong><button class="circle" aria-label="Закрыть">×</button></header>'+
+      '<details><summary>Ключ Gemini API</summary><input class="ask-key" type="password" autocomplete="off" placeholder="Ключ API на эту сессию"></details>'+
+      '<div class="ask-messages" aria-live="polite"><p>Задайте вопрос Gemini.</p></div>'+
+      '<form><textarea required maxlength="12000" placeholder="Напишите сообщение…"></textarea><button class="primary">Отправить</button></form>';
+    document.body.append(panel);
+    panel.querySelector("header button").onclick=()=>panel.remove();
+    const form=panel.querySelector("form"), input=panel.querySelector("textarea"), messages=panel.querySelector(".ask-messages");
     const query=document.querySelector("#query")?.value.trim();
-    const open=q=>send("open",{url:"https://chatgpt.com/?q="+encodeURIComponent(q),group:profile});
-    if(query) open(query);
-    else modal("Спросить в ChatGPT",'<input name="question" required placeholder="Ваш вопрос">',v=>open(v.question));
+    if(query) input.value=query;
+    form.onsubmit=e=>{
+      e.preventDefault(); const q=input.value.trim(); if(!q) return;
+      const line=document.createElement("p");line.className="user-message";line.textContent=q;messages.append(line);
+      input.value="";form.querySelector("button").disabled=true;
+      const context=Array.from(messages.querySelectorAll("p")).map(p=>p.textContent).join("\n").slice(-15000);
+      send("ask",{question:context,key:panel.querySelector(".ask-key").value});
+    };
+    input.focus();
   }
   function playSound() {
     try {
@@ -288,6 +306,14 @@
   });
   if(bridge) {
     bridge.addEventListener("message",e=>{
+      if(e.data?.type==="answer") {
+        const panel=document.querySelector(".ask-panel"); if(!panel) return;
+        const line=document.createElement("p");line.textContent=e.data.error||e.data.text||"Нет ответа.";
+        panel.querySelector(".ask-messages").append(line);
+        panel.querySelector("form button").disabled=false;
+        if(e.data.error) panel.querySelector("details").open=true;
+        line.scrollIntoView({block:"nearest"}); return;
+      }
       if(e.data?.type!=="state") return;
       const incoming=e.data;
       incoming.shortcuts=incoming.shortcuts?.map(s=>({name:s.Name??s.name,url:s.Url??s.url}))??null;
@@ -300,4 +326,5 @@
   }
   if(page==="library") libraryView=new URLSearchParams(location.search).get("view")==="history"?"history":"bookmarks";
   render();
+  if(page==="home" && new URLSearchParams(location.search).get("ask")==="1") ask();
 })();

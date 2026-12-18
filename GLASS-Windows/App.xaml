@@ -97,7 +97,7 @@
                     <ControlTemplate TargetType="{x:Type TabControl}">
                         <Border Background="{TemplateBinding Background}">
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                                <TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local" />
+                                <StackPanel IsItemsHost="True" Orientation="Horizontal" KeyboardNavigation.TabNavigation="Local" />
                             </ScrollViewer>
                         </Border>
                     </ControlTemplate>

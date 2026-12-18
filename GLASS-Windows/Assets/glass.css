@@ -138,3 +138,19 @@ body.outline .brand { background:transparent; color:var(--text); border:1px soli
   .shortcuts { gap:8px } .shortcut { width:62px } .tagline { margin-bottom:14px }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
+.ask-panel { position:fixed; z-index:12; bottom:22px; left:50%; width:min(440px,calc(100vw - 32px));
+  transform:translateX(-50%); padding:18px; background:#1b142e; border-color:rgba(var(--rgb),.65);
+  box-shadow:0 0 35px rgba(var(--rgb),.24),0 20px 70px #0008; }
+.ask-panel header,.ask-panel header strong { display:flex; align-items:center; gap:9px }
+.ask-panel header { justify-content:space-between }
+.ask-panel header svg { color:var(--accent) }
+.ask-panel details { color:var(--muted); font-size:12px; margin:9px 0 }
+.ask-panel input,.ask-panel textarea { width:100%; color:var(--text); background:#100c20; border:1px solid var(--line); border-radius:12px; padding:10px; font:inherit }
+.ask-panel textarea { resize:vertical; min-height:65px }
+.ask-panel form { display:grid; gap:8px }
+.ask-panel form button { justify-self:end }
+.ask-messages { max-height:260px; overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap }
+.ask-messages p { background:#ffffff0b; border-radius:12px; padding:9px 12px }
+.ask-messages .user-message { background:rgba(var(--rgb),.18) }
+body:not(.no-motion) .ask-panel { animation:drop-open .3s cubic-bezier(.2,.8,.2,1) }
+@keyframes drop-open { from { opacity:0; transform:translate(-50%,35px) scale(.65); border-radius:50% } to { opacity:1; transform:translate(-50%,0) scale(1) } }

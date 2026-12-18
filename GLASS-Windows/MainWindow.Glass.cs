@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Net.Http;
+using System.Net.Http.Json;
 using GLASS.Windows.Models;
 using Microsoft.Web.WebView2.Core;
 using System.Windows;
@@ -8,8 +10,42 @@ namespace GLASS.Windows;
 
 public partial class MainWindow
 {
+    private static readonly HttpClient GeminiClient = new() { Timeout = TimeSpan.FromSeconds(60) };
+    private string? _geminiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+
+    private async Task AskGeminiAsync(CoreWebView2 core, string question, string key)
+    {
+        if (!string.IsNullOrWhiteSpace(key)) _geminiKey = key.Trim();
+        if (string.IsNullOrWhiteSpace(_geminiKey))
+        {
+            core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error = "Введите ключ Gemini." }));
+            return;
+        }
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post,
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+            request.Headers.Add("x-goog-api-key", _geminiKey);
+            request.Content = JsonContent.Create(new { contents = new[] { new { parts = new[] { new { text = question } } } } });
+            using var response = await GeminiClient.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var answer = string.Join("\n", json.RootElement.GetProperty("candidates")[0]
+                .GetProperty("content").GetProperty("parts").EnumerateArray()
+                .Where(p => p.TryGetProperty("text", out _)).Select(p => p.GetProperty("text").GetString()));
+            if (IsGlassUrl(core.Source))
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", text = answer }));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or IndexOutOfRangeException or InvalidOperationException or FormatException)
+        {
+            if (IsGlassUrl(core.Source))
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error = "Не удалось получить ответ. Проверьте ключ, доступ к Gemini и соединение." }));
+        }
+    }
     private const string GlassHome = "https://glass.local/home.html";
     private const string GlassThemes = "https://glass.local/themes.html";
+    private async void AskButton_Click(object sender, RoutedEventArgs e)
+        => await AddTabAsync(GlassHome + "?ask=1");
 
     private static bool IsGlassUrl(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
@@ -59,6 +95,10 @@ public partial class MainWindow
                 ? value.GetString() ?? "" : "";
             switch (Read("type"))
             {
+                case "ask":
+                    var question = Read("question").Trim();
+                    if (question.Length is > 0 and <= 16000) await AskGeminiAsync(core, question, Read("key"));
+                    break;
                 case "ready":
                     SendGlassState(core);
                     break;
