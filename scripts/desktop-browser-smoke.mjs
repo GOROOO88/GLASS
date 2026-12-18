@@ -53,6 +53,32 @@ try {
   assert.equal(reopened?.url, "https://example.com/");
   assert.equal(await page.evaluate(() => window.__glassOpenerCleared), true);
 
+  // The desktop strip mirrors saved tabs and supports close / restore shortcuts.
+  assert.equal(await page.locator(".desktop-tab-entry").count(), 1);
+  await page.locator("[data-desktop-close]").first().click();
+  assert.equal(await page.locator(".desktop-tab-entry").count(), 0);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("glass-recent-closed") || "[]").length), 1);
+  await page.keyboard.press("Control+Shift+T");
+  assert.equal(await page.locator(".desktop-tab-entry").count(), 1);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("glass-recent-closed") || "[]").length), 0);
+  await page.keyboard.press("Control+1");
+  const shortcutOpen = await page.evaluate(() => window.__glassOpened[2] || null);
+  assert.equal(shortcutOpen?.url, "https://example.com/");
+
+  // Private mode keeps its tab list in memory and clears it when the mode exits.
+  const historyBeforePrivate = await page.evaluate(() => JSON.parse(localStorage.getItem("glass-history") || "[]").length);
+  await page.locator("#menuButton").click();
+  await page.locator("#togglePrivateMode").click();
+  assert.equal(await page.locator("body").evaluate(el => el.classList.contains("private-mode")), true);
+  await page.locator("#searchInput").fill("https://private.example");
+  await page.locator("#searchForm button[type=submit]").click();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("glass-history") || "[]").length), historyBeforePrivate);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("glass-tabs") || "[]").some(item => item.url.includes("private.example"))), false);
+  await page.locator("#menuButton").click();
+  await page.locator("#togglePrivateMode").click();
+  assert.equal(await page.locator("body").evaluate(el => el.classList.contains("private-mode")), false);
+  assert.equal(await page.locator(".desktop-tab-entry").count(), 1);
+
   // Tablet and phone breakpoints retain the compact dock without horizontal overflow.
   await page.setViewportSize({ width: 768, height: 900 });
   assert.equal(await page.locator(".desktop-rail").isVisible(), false, "tablet rail hidden");
