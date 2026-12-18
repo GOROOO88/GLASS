@@ -10,7 +10,7 @@ GLASS is a browser product, not just a website that looks like a browser. The ex
 |---|---|---|---|
 | iPhone / iPad | Apple WebKit through WKWebView | Swift + SwiftUI | Required platform path. iOS browser-engine entitlements and regional rules can vary; do not assume Chromium can ship as an ordinary embedded engine. |
 | Android | Android System WebView (Chromium/Blink) initially | Kotlin + Jetpack Compose | A system-provided Chromium-based engine; evaluate a custom Chromium build only if product requirements justify its maintenance cost. |
-| Windows | Microsoft Edge WebView2 (Chromium/Blink) initially | C# + WinUI 3 | Lower maintenance than owning a Chromium fork. |
+| Windows | Microsoft Edge WebView2 (Chromium/Blink) initially | C# + WPF | Native x64 MVP in GLASS-Windows; selected for Windows 10 22H2 compatibility and a lean desktop shell. |
 | Cloud | No page-rendering engine | TypeScript services | Account sync, encrypted settings/session metadata, device registration and sync conflict handling. |
 
 ## Shared product layer
@@ -46,6 +46,6 @@ The first iOS source scaffold lives in `GLASS-iOS/App`. It is source code, not y
 - Phase 0: architecture and native source scaffold.
 - Phase 1: working iOS browser shell and tab lifecycle.
 - Phase 2: bookmarks, history UI, downloads, private mode and content controls.
-- Phase 3: Android and Windows clients using their native browser components. Windows WebView2 MVP source is now in GLASS-Windows; the x64 build is validated separately.
+- Phase 3: Android and Windows clients using their native browser components. Windows WebView2 MVP source is now in GLASS-Windows; its x64 build is validated by a dedicated Windows Actions workflow.
 - Phase 4: encrypted cloud sync and account/device management.
 - Phase 5: optional AI tools and advanced browser features.
