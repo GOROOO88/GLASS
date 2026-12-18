@@ -21,7 +21,8 @@ test('GLASS loads both product stylesheets and the install manifest', () => {
 });
 
 test('desktop browser shell exposes navigation, address bar and tab controls', () => {
-  for (const id of ['desktop-rail','desktopTabsButton','desktopTabsButtonTop','desktopNewTabButton','searchForm','searchInput','backButton','forwardButton','appDialog','dialogContent']) {
+  assert.ok(html.includes('class="desktop-rail"'));
+  for (const id of ['desktopTabsButton','desktopTabsButtonTop','desktopNewTabButton','searchForm','searchInput','backButton','forwardButton','appDialog','dialogContent']) {
     assert.ok(html.includes(`id="${id}"`), `missing browser control: ${id}`);
   }
   assert.match(css, /@media\s*\(min-width:\s*1000px\)/);
