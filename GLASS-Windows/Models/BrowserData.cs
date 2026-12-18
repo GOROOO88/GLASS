@@ -98,7 +98,7 @@ public sealed class BrowserDownloadEntry : INotifyPropertyChanged
     }
 
     [JsonIgnore]
-    public double Progress => TotalBytes > 0
+    public double Progress => Status == "Завершено" ? 100 : TotalBytes > 0
         ? Math.Clamp(BytesReceived * 100d / TotalBytes, 0, 100)
         : 0;
 
