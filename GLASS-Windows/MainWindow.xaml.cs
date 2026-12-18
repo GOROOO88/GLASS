@@ -234,10 +234,10 @@ public partial class MainWindow : Window
         if (Uri.TryCreate("https://" + value, UriKind.Absolute, out var withScheme))
             return withScheme.AbsoluteUri;
 
-        return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(value);
+        return GetSearchUrlPrefix() + Uri.EscapeDataString(value);
     }
 
-    private static void Navigate(WebView2 view, string address)
+    private void Navigate(WebView2 view, string address)
     {
         if (view.CoreWebView2 is null) return;
         view.CoreWebView2.Navigate(NormalizeAddress(address));
