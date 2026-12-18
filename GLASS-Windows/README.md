@@ -1,0 +1,26 @@
+# GLASS for Windows
+
+Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Blink).
+
+## Current MVP
+
+- Real web-page rendering inside the desktop app.
+- Multiple independent WebView2 tabs, including pop-up links routed into new tabs.
+- Address/search bar, back, forward, reload, keyboard shortcuts.
+- Local bookmarks and browsing history stored under %LOCALAPPDATA%\GLASS.
+- A custom GLASS new-tab page and a dark violet desktop interface.
+- HTTP(S)-only navigation; unsupported protocols are blocked in this first MVP.
+
+## Requirements
+
+- Windows 10 version 2004 or later; Windows 10 22H2 is supported by the selected target.
+- Microsoft Edge WebView2 Evergreen Runtime. Edge itself may already have installed it; if WebView2 is missing, install the Evergreen Runtime from Microsoft's official WebView2 page.
+- The published build is x64.
+
+## Build
+
+    dotnet restore GLASS-Windows/GLASS.Windows.csproj
+    dotnet build GLASS-Windows/GLASS.Windows.csproj -c Release
+    dotnet publish GLASS-Windows/GLASS.Windows.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
+
+The browser profile, cookies, history and bookmarks stay on the local PC. This MVP does not sync browser data to the cloud. Private profiles, download management, permission UI, password management, extensions and sync are not claimed as implemented yet.
