@@ -60,6 +60,15 @@
             <Setter Property="Background" Value="#11111B" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="4,3" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TabControl}">
+                        <Border Background="{TemplateBinding Background}">
+                            <TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="{x:Type TabItem}">
             <Setter Property="Foreground" Value="#A9A2B8" />
