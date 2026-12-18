@@ -87,6 +87,8 @@
                     BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1,0,1,0"
                     Padding="8,2">
                 <DockPanel LastChildFill="True">
+                    <Button DockPanel.Dock="Right" Content="⌄" Width="36" Padding="0"
+                            FontSize="19" Click="TabSearchButton_Click" ToolTip="Поиск вкладок (Ctrl+Shift+A)" />
                     <Button DockPanel.Dock="Right" Content="+" Width="38" Padding="0"
                             FontSize="20" Click="NewTabButton_Click"
                             ToolTip="Новая вкладка (Ctrl+T)" />
@@ -194,9 +196,9 @@
                             <StackPanel>
                                 <TextBlock Text="НАСТРОЙКИ" FontSize="9" FontWeight="Bold"
                                            Foreground="{DynamicResource GlassAccent}" />
-                                <TextBlock Text="Собери свой GLASS" FontSize="22"
+                                <TextBlock Text="Настройки браузера" FontSize="22"
                                            FontWeight="SemiBold" Margin="0,5,0,0" />
-                                <TextBlock Text="Внешний вид и поведение браузера"
+                                <TextBlock Text="Поиск, вкладки и рабочее пространство"
                                            FontSize="11" Foreground="{DynamicResource GlassMuted}"
                                            Margin="0,4,0,0" />
                             </StackPanel>
@@ -225,6 +227,7 @@
                                 <TextBox x:Name="CustomAccentBox" Height="34" Margin="0,0,0,14"
                                          ToolTip="Например, #A78BFA или #62D8E8" />
                                 </StackPanel>
+                                <TextBlock Text="Интерфейс" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
                                 <TextBlock Text="Плотность интерфейса" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox x:Name="DensityBox" Height="36" Margin="0,0,0,14">
                                     <ComboBoxItem Content="Comfortable" />
@@ -242,6 +245,7 @@
                                         Height="26" Margin="0,0,0,16"
                                         ValueChanged="SurfaceOpacitySlider_ValueChanged" />
                                 </StackPanel>
+                                <TextBlock Text="Поиск" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
                                 <TextBlock Text="Поисковик по умолчанию" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox x:Name="SearchEngineBox" Height="36" Margin="0,0,0,18">
                                     <ComboBoxItem Content="DuckDuckGo" />

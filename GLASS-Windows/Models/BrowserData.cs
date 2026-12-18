@@ -141,5 +141,5 @@ public sealed class BrowserDownloadEntry : INotifyPropertyChanged
 public sealed record BrowserHistoryEntry(string Title, string Url, DateTimeOffset VisitedAt);
 public sealed record BrowserBookmark(string Title, string Url, DateTimeOffset SavedAt);
 public sealed record BrowserClosedTab(string Title, string Url, DateTimeOffset ClosedAt);
-public sealed record BrowserSessionTab(string Title, string Url, string Group = "Personal");
+public sealed record BrowserSessionTab(string Title, string Url, string Group = "Personal", bool Pinned = false);
 public sealed record GlassShortcut(string Name, string Url);

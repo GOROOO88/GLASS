@@ -67,7 +67,7 @@ public partial class MainWindow : Window
                     await AddTabAsync();
                 else
                     foreach (var item in savedTabs)
-                        await AddTabAsync(item.Url, group: item.Group);
+                        await AddTabAsync(item.Url, group: item.Group, pinned: item.Pinned);
             }
             finally
             {
@@ -87,7 +87,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<WebView2?> AddTabAsync(string? address = null, bool forPopup = false, string group = "Personal")
+    private async Task<WebView2?> AddTabAsync(string? address = null, bool forPopup = false, string group = "Personal", bool pinned = false)
     {
         if (_environment is null) return null;
 
@@ -120,10 +120,19 @@ public partial class MainWindow : Window
         close.Click += (_, _) => CloseTab(tab);
 
         var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(new TextBlock
+        {
+            Text = "◆", Margin = new Thickness(0, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = pinned ? Visibility.Visible : Visibility.Collapsed
+        });
         header.Children.Add(title);
         header.Children.Add(close);
+        if (pinned) close.Visibility = Visibility.Collapsed;
         tab.Header = header;
-        tab.Tag = new TabEntry(view, title, NormalizeGroup(group));
+        if (pinned) title.Width = 64;
+        tab.Tag = new TabEntry(view, title, NormalizeGroup(group), pinned);
+        AttachTabTools(tab);
 
         BrowserTabs.Items.Add(tab);
         BrowserTabs.SelectedItem = tab;
@@ -253,6 +262,7 @@ public partial class MainWindow : Window
     private void BrowserTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ActiveTab is not { } tab) return;
+        (BrowserTabs.SelectedItem as TabItem)?.BringIntoView();
         BrowserHost.Children.Clear();
         BrowserHost.Children.Add(tab.View);
         var currentUrl = tab.View.Source?.ToString();
@@ -442,7 +452,7 @@ public partial class MainWindow : Window
             .Select(entry => entry!)
             .Select(entry => new BrowserSessionTab(
                 string.IsNullOrWhiteSpace(entry.View.CoreWebView2?.DocumentTitle) ? "Новая вкладка" : entry.View.CoreWebView2!.DocumentTitle,
-                entry.View.Source?.ToString() ?? "", entry.Group))
+                entry.View.Source?.ToString() ?? "", entry.Group, entry.Pinned))
             .Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank" && !IsGlassUrl(item.Url))
             .Take(20)
             .ToList();
@@ -480,6 +490,13 @@ public partial class MainWindow : Window
         }
 
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+
+        if (e.Key == Key.A && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            TabSearchButton_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
 
         if (e.Key == Key.T && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
         {
@@ -539,4 +556,4 @@ public partial class MainWindow : Window
     }
 }
 
-internal sealed record TabEntry(WebView2 View, TextBlock Title, string Group);
+internal sealed record TabEntry(WebView2 View, TextBlock Title, string Group, bool Pinned = false);
