@@ -342,6 +342,21 @@ public partial class MainWindow : Window
 
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0)
+        {
+            if (e.Key == Key.Left && ActiveView?.CoreWebView2?.CanGoBack == true)
+            {
+                ActiveView.CoreWebView2.GoBack();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Right && ActiveView?.CoreWebView2?.CanGoForward == true)
+            {
+                ActiveView.CoreWebView2.GoForward();
+                e.Handled = true;
+            }
+            if (e.Handled) return;
+        }
+
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
 
         switch (e.Key)
@@ -365,7 +380,7 @@ public partial class MainWindow : Window
                 break;
             case Key.Tab:
                 if (BrowserTabs.Items.Count > 1)
-                    BrowserTabs.SelectedIndex = (BrowserTabs.SelectedIndex + 1) % BrowserTabs.Items.Count;
+                    BrowserTabs.SelectedIndex = (BrowserTabs.SelectedIndex + (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? BrowserTabs.Items.Count - 1 : 1)) % BrowserTabs.Items.Count;
                 e.Handled = true;
                 break;
         }
