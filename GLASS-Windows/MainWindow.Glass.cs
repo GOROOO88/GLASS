@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.IO;
+using System.Text;
 using GLASS.Windows.Models;
 using Microsoft.Web.WebView2.Core;
 using System.Windows;
@@ -11,12 +14,34 @@ namespace GLASS.Windows;
 public partial class MainWindow
 {
     private static readonly HttpClient GeminiClient = new() { Timeout = TimeSpan.FromSeconds(60) };
-    private string? _geminiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+    private string? _geminiKey;
+    private string GeminiKeyPath => Path.Combine(_appFolder, "gemini.key");
+
+    private string? LoadGeminiKey()
+    {
+        if (!string.IsNullOrWhiteSpace(_geminiKey)) return _geminiKey;
+        try
+        {
+            if (File.Exists(GeminiKeyPath))
+                _geminiKey = Encoding.UTF8.GetString(ProtectedData.Unprotect(
+                    File.ReadAllBytes(GeminiKeyPath), null, DataProtectionScope.CurrentUser));
+        }
+        catch (Exception ex) when (ex is IOException or CryptographicException or UnauthorizedAccessException) { }
+        return _geminiKey ??= Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+    }
+
+    private void SaveGeminiKey(string key)
+    {
+        var protectedKey = ProtectedData.Protect(Encoding.UTF8.GetBytes(key.Trim()), null, DataProtectionScope.CurrentUser);
+        Directory.CreateDirectory(_appFolder);
+        File.WriteAllBytes(GeminiKeyPath, protectedKey);
+        _geminiKey = key.Trim();
+    }
 
     private async Task AskGeminiAsync(CoreWebView2 core, string question, string key)
     {
-        if (!string.IsNullOrWhiteSpace(key)) _geminiKey = key.Trim();
-        if (string.IsNullOrWhiteSpace(_geminiKey))
+        if (!string.IsNullOrWhiteSpace(key)) SaveGeminiKey(key);
+        if (string.IsNullOrWhiteSpace(LoadGeminiKey()))
         {
             core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error = "Введите ключ Gemini." }));
             return;
@@ -95,6 +120,14 @@ public partial class MainWindow
                 ? value.GetString() ?? "" : "";
             switch (Read("type"))
             {
+                case "keyStatus":
+                    core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "keyStatus", configured = !string.IsNullOrWhiteSpace(LoadGeminiKey()) }));
+                    break;
+                case "forgetKey":
+                    if (File.Exists(GeminiKeyPath)) File.Delete(GeminiKeyPath);
+                    _geminiKey = null;
+                    core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "keyStatus", configured = false }));
+                    break;
                 case "ask":
                     var question = Read("question").Trim();
                     if (question.Length is > 0 and <= 16000) await AskGeminiAsync(core, question, Read("key"));

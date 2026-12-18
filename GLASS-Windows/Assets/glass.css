@@ -2,12 +2,12 @@
   color-scheme: dark;
   --accent:#a855f7; --rgb:168,85,247; --panel:rgba(22,17,40,.70);
   --blur:24px; --radius:20px; --text:#f4efff; --muted:#b7a9ce;
-  --wall:url(violet-wall.jpg); --line:rgba(207,185,255,.23);
+  --wall:url(violet-wall.png); --line:rgba(207,185,255,.23);
 }
 * { box-sizing:border-box }
 html { min-height:100%; background:#090716 }
 body { margin:0; min-height:100vh; color:var(--text); font:15px/1.45 "Segoe UI",Inter,Arial,sans-serif;
-  background:#090716 var(--wall) center center / cover fixed no-repeat; }
+  background:#090716 var(--wall) center top / cover fixed no-repeat; }
 body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
   background:linear-gradient(90deg,rgba(8,6,20,.38),transparent 80%),linear-gradient(0deg,rgba(8,6,20,.3),transparent 35%); }
 #app { position:relative; min-height:100vh }

@@ -83,7 +83,7 @@
     root.style.setProperty("--blur",(Math.max(0,Math.min(100,p.blur))*.30)+"px");
     root.style.setProperty("--radius",Math.max(6,Math.min(32,p.radius))+"px");
     const wall = p.background === "Graphite" ? "graphite" : p.background === "Dusk" ? "dusk" : theme.toLowerCase();
-    root.style.setProperty("--wall","url("+wall+"-wall.jpg)");
+    root.style.setProperty("--wall","url("+wall+"-wall."+(wall==="violet"?"png":"jpg")+")");
     document.body.classList.toggle("no-motion",!p.animations);
     document.body.classList.toggle("outline",p.icons === "Outline");
   }
@@ -217,10 +217,12 @@
     panel.className="ask-panel glass";
     panel.setAttribute("aria-label","Чат Gemini");
     panel.innerHTML='<header><strong>'+icon("spark")+' Ask · Gemini</strong><button class="circle" aria-label="Закрыть">×</button></header>'+
-      '<details><summary>Ключ Gemini API</summary><input class="ask-key" type="password" autocomplete="off" placeholder="Ключ API на эту сессию"></details>'+
+      '<details><summary>Ключ Gemini API</summary><input class="ask-key" type="password" autocomplete="off" placeholder="Ключ сохранится в профиле Windows"><button type="button" class="link forget-key">Удалить сохранённый ключ</button></details>'+
       '<div class="ask-messages" aria-live="polite"><p>Задайте вопрос Gemini.</p></div>'+
       '<form><textarea required maxlength="12000" placeholder="Напишите сообщение…"></textarea><button class="primary">Отправить</button></form>';
     document.body.append(panel);
+    send("keyStatus");
+    panel.querySelector(".forget-key").onclick=()=>send("forgetKey");
     panel.querySelector("header button").onclick=()=>panel.remove();
     const form=panel.querySelector("form"), input=panel.querySelector("textarea"), messages=panel.querySelector(".ask-messages");
     const query=document.querySelector("#query")?.value.trim();
@@ -231,6 +233,7 @@
       input.value="";form.querySelector("button").disabled=true;
       const context=Array.from(messages.querySelectorAll("p")).map(p=>p.textContent).join("\n").slice(-15000);
       send("ask",{question:context,key:panel.querySelector(".ask-key").value});
+      panel.querySelector(".ask-key").value="";
     };
     input.focus();
   }
@@ -306,6 +309,12 @@
   });
   if(bridge) {
     bridge.addEventListener("message",e=>{
+      if(e.data?.type==="keyStatus") {
+        const panel=document.querySelector(".ask-panel"); if(!panel) return;
+        panel.querySelector("details").open=!e.data.configured;
+        panel.querySelector(".forget-key").hidden=!e.data.configured;
+        return;
+      }
       if(e.data?.type==="answer") {
         const panel=document.querySelector(".ask-panel"); if(!panel) return;
         const line=document.createElement("p");line.textContent=e.data.error||e.data.text||"Нет ответа.";
