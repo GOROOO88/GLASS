@@ -6,6 +6,7 @@ import vm from "node:vm";
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../design-refresh.css', import.meta.url), 'utf8');
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+const manifest = await readFile(new URL('../manifest.webmanifest', import.meta.url), 'utf8');
 
 test('GLASS metadata is descriptive and branded', () => {
   const description = html.match(/<meta name="description" content="([^"]+)"/i)?.[1] ?? '';
@@ -18,6 +19,8 @@ test('GLASS loads both product stylesheets and the install manifest', () => {
   assert.match(html, /href="\.\/styles\.css\?v=desktop-01"/);
   assert.match(html, /href="\.\/design-refresh\.css\?v=desktop-01"/);
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
+  assert.match(html, /assets\/glass-icon\.svg/);
+  assert.match(manifest, /glass-icon\.svg/);
 });
 
 test('desktop browser shell exposes navigation, address bar and tab controls', () => {
