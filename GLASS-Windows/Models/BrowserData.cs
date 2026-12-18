@@ -8,6 +8,7 @@ public sealed class BrowserData
     public List<BrowserHistoryEntry> History { get; set; } = [];
     public List<BrowserBookmark> Bookmarks { get; set; } = [];
     public List<BrowserClosedTab> RecentlyClosed { get; set; } = [];
+    public List<BrowserSessionTab> OpenTabs { get; set; } = [];
 
     public static BrowserData Load(string path)
     {
@@ -32,3 +33,4 @@ public sealed class BrowserData
 public sealed record BrowserHistoryEntry(string Title, string Url, DateTimeOffset VisitedAt);
 public sealed record BrowserBookmark(string Title, string Url, DateTimeOffset SavedAt);
 public sealed record BrowserClosedTab(string Title, string Url, DateTimeOffset ClosedAt);
+public sealed record BrowserSessionTab(string Title, string Url);
