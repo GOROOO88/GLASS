@@ -7,29 +7,42 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../design-refresh.css', import.meta.url), 'utf8');
 const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
-test('GLASS landing metadata is descriptive and branded', () => {
+test('GLASS metadata is descriptive and branded', () => {
   const description = html.match(/<meta name="description" content="([^"]+)"/i)?.[1] ?? '';
-  assert.ok(description.length >= 90, 'description should explain the product, not repeat the slogan');
+  assert.ok(description.length >= 90);
   assert.match(html, /<title>GLASS · Private Browser<\/title>/);
+  assert.match(html, /<h1>GLASS<\/h1>/);
 });
 
-test('GLASS landing exposes a semantic page heading', () => {
-  assert.match(html, /<h1 class="sr-only">GLASS — приватный браузер для iPhone<\/h1>/);
+test('GLASS loads both product stylesheets and the install manifest', () => {
+  assert.match(html, /href="\.\/styles\.css\?v=desktop-01"/);
+  assert.match(html, /href="\.\/design-refresh\.css\?v=desktop-01"/);
+  assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
 });
 
-test('GLASS loads the refresh stylesheet', () => {
-  assert.match(html, /<link rel="stylesheet" href="\.\/design-refresh\.css">/);
+test('desktop browser shell exposes navigation, address bar and tab controls', () => {
+  for (const id of ['desktop-rail','desktopTabsButton','desktopTabsButtonTop','desktopNewTabButton','searchForm','searchInput','backButton','forwardButton','appDialog','dialogContent']) {
+    assert.ok(html.includes(`id="${id}"`), `missing browser control: ${id}`);
+  }
+  assert.match(css, /@media\s*\(min-width:\s*1000px\)/);
+  assert.match(css, /\.desktop-rail/);
+  assert.match(css, /\.browser-toolbar/);
+});
+
+test('desktop searches open external sites in a separate browser tab', () => {
+  assert.match(app, /window\.open\(url,"_blank","noopener,noreferrer"\)/);
+  assert.match(app, /window\.matchMedia\("\(min-width: 1000px\)"\)/);
+  assert.match(app, /\$\("#desktopTabsButton"\)\.addEventListener\("click",\(\)=>listPanel\("tabs"\)\)/);
 });
 
 test('refresh stylesheet preserves keyboard and reduced-motion support', () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(css, /\.sr-only/);
 });
 
 test('tab host labels tolerate malformed saved URLs', () => {
   const helpers = app.match(/function safeHttpUrl\(value\)\s*\{[\s\S]*?\n\}\nfunction safeHostLabel\(value\)\s*\{[\s\S]*?\n\}/)?.[0];
-  assert.ok(helpers, 'safe URL helpers should be defined');
+  assert.ok(helpers);
   const safeHostLabel = vm.runInNewContext(helpers + '; safeHostLabel', { URL });
   assert.equal(safeHostLabel('https://www.example.com/path'), 'E');
   assert.equal(safeHostLabel('not a url'), '?');
