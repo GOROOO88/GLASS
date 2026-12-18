@@ -271,11 +271,41 @@ public partial class MainWindow : Window
 
     private async void CloseTab(TabItem tab)
     {
+        if (tab.Tag is TabEntry entry)
+        {
+            var url = entry.View.Source?.ToString();
+            if (IsAllowedUrl(url) && url != "about:blank")
+            {
+                _data.RecentlyClosed.Insert(0, new BrowserClosedTab(
+                    string.IsNullOrWhiteSpace(entry.View.CoreWebView2?.DocumentTitle) ? url! : entry.View.CoreWebView2!.DocumentTitle,
+                    url!, DateTimeOffset.UtcNow));
+                if (_data.RecentlyClosed.Count > 20)
+                    _data.RecentlyClosed.RemoveRange(20, _data.RecentlyClosed.Count - 20);
+                SaveData();
+            }
+        }
+
         if (BrowserTabs.Items.Count <= 1)
             await AddTabAsync();
 
         BrowserTabs.Items.Remove(tab);
         if (ActiveView is { } active) UpdateNavigationButtons(active);
+    }
+
+    private async Task RestoreClosedTabAsync(BrowserClosedTab? selected = null)
+    {
+        var item = selected ?? _data.RecentlyClosed.FirstOrDefault();
+        if (item is null)
+        {
+            StatusText.Text = "Нет недавно закрытых вкладок";
+            return;
+        }
+
+        var view = await AddTabAsync(item.Url);
+        if (view is null) return;
+        _data.RecentlyClosed.Remove(item);
+        SaveData();
+        StatusText.Text = "Вкладка восстановлена";
     }
 
     private void BookmarkButton_Click(object sender, RoutedEventArgs e)
@@ -315,8 +345,19 @@ public partial class MainWindow : Window
             history.Items.Add(entry);
         }
 
+        var recentlyClosed = new MenuItem { Header = "Недавно закрытые" };
+        if (_data.RecentlyClosed.Count == 0)
+            recentlyClosed.Items.Add(new MenuItem { Header = "Пока пусто", IsEnabled = false });
+        foreach (var item in _data.RecentlyClosed.Take(10))
+        {
+            var entry = new MenuItem { Header = item.Title, ToolTip = item.Url };
+            entry.Click += async (_, _) => await RestoreClosedTabAsync(item);
+            recentlyClosed.Items.Add(entry);
+        }
+
         menu.Items.Add(bookmarks);
         menu.Items.Add(history);
+        menu.Items.Add(recentlyClosed);
         menu.PlacementTarget = (Button)sender;
         menu.IsOpen = true;
     }
@@ -360,6 +401,13 @@ public partial class MainWindow : Window
         }
 
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+
+        if (e.Key == Key.T && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            _ = RestoreClosedTabAsync();
+            e.Handled = true;
+            return;
+        }
 
         switch (e.Key)
         {
