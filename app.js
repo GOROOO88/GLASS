@@ -56,6 +56,7 @@ function rememberClosed(tab){
 function restoreClosedTab(index=0){
  const items=readList(recentClosedKey),item=items[index];if(!item)return;
  const url=safeHttpUrl(item.url);if(!url)return;
+ if(glassPrivateMode){glassPrivateTabs.unshift({id:"p"+Date.now(),title:item.title||new URL(url).hostname,url});renderDesktopTabs();openStoredUrl(url);return}
  const tabs=readList("glass-tabs");
  tabs.unshift({id:"t"+Date.now(),title:item.title||new URL(url).hostname,url,space:activeSpace,created:Date.now()});
  write("glass-tabs",tabs.slice(0,100));
