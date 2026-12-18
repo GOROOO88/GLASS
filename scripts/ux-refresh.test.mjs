@@ -39,4 +39,6 @@ test('history and saved pages expose safe open actions', () => {
   assert.match(app, /data-open-url/);
   assert.match(app, /function safeHttpUrl\(value\)/);
   assert.match(app, /data-save=/);
+  assert.match(css, /\.tab-card-actions \.tab-open\[data-save\]/);
+  assert.match(css, /\.row-remove\[data-open-url\]/);
 });
