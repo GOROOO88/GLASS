@@ -42,6 +42,7 @@ public sealed class BrowserPreferences
     public string Theme { get; set; } = "Midnight";
     public string Accent { get; set; } = "Violet";
     public string Density { get; set; } = "Comfortable";
+    public string SearchEngine { get; set; } = "DuckDuckGo";
     public bool ShowSidebar { get; set; } = true;
     public bool ShowBookmarksBar { get; set; } = true;
     public bool RestoreSession { get; set; } = true;
