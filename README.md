@@ -21,6 +21,8 @@ GLASS is a personal, mobile-first browser experience with a Liquid Glass-inspire
 ## Platform scope
 The desktop interface is a browser workspace/PWA, not a standalone Chromium-based browser. It manages GLASS workspaces and saved tab metadata, then opens websites in the desktop browser in separate tabs. A web app cannot embed every external website reliably because many sites block framing. A true standalone Windows browser with its own Chromium engine, native tab strip, downloads, permissions, and profiles remains a separate desktop-client stage. iOS continues to use the platform WebKit engine.
 
+Desktop keyboard shortcuts: `Ctrl/Cmd + L` focuses the address/search field, `Ctrl/Cmd + T` starts a new search tab, and `Ctrl/Cmd + Shift + T` opens the saved tab manager. See [DESKTOP.md](DESKTOP.md) for the desktop workflow.
+
 ## Run locally
 Serve this directory over HTTPS or localhost. The service worker is registered automatically where supported.
 
