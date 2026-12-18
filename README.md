@@ -23,6 +23,10 @@ This repository currently contains the web/PWA interface foundation. A PWA is no
 Serve this directory over HTTPS or localhost. The service worker is registered automatically where supported.
 
 
+## Native Windows browser (in development)
+
+A first native Windows x64 client is being built in GLASS-Windows using WPF + WebView2. It renders real websites inside the app, with tabs, address/search, local bookmarks and history. The Windows build is a separate preview and is not part of the PWA deployment.
+
 ## Native browser development
 
 The native architecture and current platform choices are documented in [ARCHITECTURE.md](ARCHITECTURE.md). The first iOS SwiftUI + WebKit source scaffold is in [GLASS-iOS](GLASS-iOS/README.md).

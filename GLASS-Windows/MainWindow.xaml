@@ -1,0 +1,292 @@
+<Window x:Class="GLASS.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GLASS" Width="1440" Height="900" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource GlassCanvas}"
+        Foreground="{DynamicResource GlassText}" FontFamily="Segoe UI"
+        Initialized="MainWindow_CustomizationInitialized"
+        Loaded="MainWindow_Loaded" Closing="MainWindow_Closing" KeyDown="Window_KeyDown">
+    <Grid x:Name="RootGrid" Margin="0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SidebarColumn" Width="76" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="{DynamicResource GlassSurface}"
+                BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
+                CornerRadius="18" Margin="0,0,10,0" Padding="8">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <Border Background="{DynamicResource GlassSurfaceRaised}" CornerRadius="13"
+                            Width="46" Height="46" Margin="5,5,5,24">
+                        <TextBlock Text="◈" Foreground="{DynamicResource GlassAccent}"
+                                   FontSize="27" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <Button Content="⌂" FontSize="21" Height="44" Margin="2,3"
+                            ToolTip="Новая вкладка" Click="NewTabButton_Click" />
+                    <Button Content="▦" FontSize="18" Height="44" Margin="2,3"
+                            ToolTip="Закладки и история" Click="MoreButton_Click" />
+                    <Button Content="◷" FontSize="19" Height="44" Margin="2,3"
+                            ToolTip="Недавно закрытые вкладки" Click="MoreButton_Click" />
+                    <Button Content="↓" FontSize="18" Height="44" Margin="2,3"
+                            ToolTip="Загрузки" Click="DownloadsButton_Click" />
+                    <Button Content="◉" FontSize="18" Height="44" Margin="2,3"
+                            ToolTip="Новое приватное окно (Ctrl+Shift+N)"
+                            Click="PrivateWindowButton_Click" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="LOCAL" Foreground="{DynamicResource GlassMuted}"
+                               FontSize="8" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                    <Button x:Name="SettingsButton" Content="⚙" FontSize="20" Height="44"
+                            Margin="2,3" ToolTip="Настроить GLASS"
+                            Click="SettingsButton_Click" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="0" />
+                <RowDefinition Height="44" />
+                <RowDefinition Height="52" />
+                <RowDefinition x:Name="BookmarkBarRow" Height="38" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="24" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{DynamicResource GlassSurface}"
+                    BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
+                    CornerRadius="15,15,8,8" Padding="14,0">
+                <DockPanel LastChildFill="True">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="GLASS" FontSize="13" FontWeight="Bold"
+                                   Foreground="{DynamicResource GlassText}" />
+                        <Border Background="{DynamicResource GlassSurfaceRaised}"
+                                CornerRadius="6" Padding="8,3" Margin="10,0,0,0">
+                            <TextBlock Text="WINDOWS · CHROMIUM" FontSize="8"
+                                       Foreground="{DynamicResource GlassAccent}" />
+                        </Border>
+                        <TextBlock Text="YOUR SPACE, YOUR WEB" Margin="14,0,0,0"
+                                   Foreground="{DynamicResource GlassMuted}" FontSize="9"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Border Background="{DynamicResource GlassSurfaceRaised}"
+                                CornerRadius="8" Padding="9,5" Margin="0,0,8,0">
+                            <TextBlock x:Name="ProfileModeText" Text="● LOCAL PROFILE" FontSize="8"
+                                       Foreground="{DynamicResource GlassAccent}" />
+                        </Border>
+                        <TextBlock Text="●" Foreground="#78D7A5" FontSize="9"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Row="1" Background="{DynamicResource GlassSurface}"
+                    BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1,0,1,0"
+                    Padding="8,2">
+                <DockPanel LastChildFill="True">
+                    <Button DockPanel.Dock="Right" Content="⌄" Width="36" Padding="0"
+                            FontSize="19" Click="TabSearchButton_Click" ToolTip="Поиск вкладок (Ctrl+Shift+A)" />
+                    <Button DockPanel.Dock="Right" Content="+" Width="38" Padding="0"
+                            FontSize="20" Click="NewTabButton_Click"
+                            ToolTip="Новая вкладка (Ctrl+T)" />
+                    <Button DockPanel.Dock="Right" Content="⌂" Width="38" Padding="0"
+                            FontSize="19" Click="HomeButton_Click" ToolTip="Главная GLASS" />
+                    <TabControl x:Name="BrowserTabs"
+                                SelectionChanged="BrowserTabs_SelectionChanged" />
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Row="2" Background="{DynamicResource GlassSurface}"
+                    BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1,0,1,0"
+                    Padding="9,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="40" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="BackButton" Grid.Column="0" Content="‹" FontSize="23"
+                            Padding="0" Click="BackButton_Click" ToolTip="Назад (Alt+←)"
+                            IsEnabled="False" />
+                    <Button x:Name="ForwardButton" Grid.Column="1" Content="›" FontSize="23"
+                            Padding="0" Click="ForwardButton_Click" ToolTip="Вперёд (Alt+→)"
+                            IsEnabled="False" />
+                    <Button Grid.Column="2" Content="↻" FontSize="17" Padding="0"
+                            Click="ReloadButton_Click" ToolTip="Обновить (Ctrl+R)" />
+                    <TextBox x:Name="AddressBox" Grid.Column="3" Margin="7,0"
+                             Padding="15,9" ToolTip="Введите адрес сайта или поисковый запрос"
+                             KeyDown="AddressBox_KeyDown" />
+                    <Button Grid.Column="4" Content="→" FontSize="17" Padding="0"
+                            Click="GoButton_Click" ToolTip="Перейти" />
+                    <Button x:Name="BookmarkButton" Grid.Column="5" Content="☆"
+                            FontSize="19" Padding="0" Click="BookmarkButton_Click"
+                            ToolTip="Добавить в закладки" />
+                    <Button x:Name="MoreButton" Grid.Column="6" Content="☷"
+                            FontSize="17" Padding="0" Click="MoreButton_Click"
+                            ToolTip="Библиотека" />
+                    <Button x:Name="DownloadsButton" Grid.Column="7" Content="↓"
+                            FontSize="17" Padding="0" Click="DownloadsButton_Click"
+                            ToolTip="Загрузки" />
+                    <Button Grid.Column="8" Content="✧" FontSize="21" Padding="0"
+                            Click="SettingsButton_Click" ToolTip="Студия тем" />
+                    <Button Grid.Column="9" Content="✦" FontSize="20" Padding="0"
+                            Click="AskButton_Click" ToolTip="Чат Gemini" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="3" Background="{DynamicResource GlassSurface}"
+                    BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1,0,1,0"
+                    Padding="12,3">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="FAVORITES"
+                               Foreground="{DynamicResource GlassMuted}" FontSize="8"
+                               VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <ItemsControl x:Name="BookmarkItems">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Title}" Tag="{Binding Url}"
+                                        Click="BookmarkBarItem_Click" Padding="10,4"
+                                        Margin="2,0" FontSize="10" MaxWidth="170"
+                                        ToolTip="{Binding Url}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Row="4" x:Name="BrowserStage" Background="{DynamicResource GlassCanvas}">
+                <Border Background="{DynamicResource GlassSurface}" BorderBrush="{DynamicResource GlassBorder}"
+                        BorderThickness="1,0,1,1" CornerRadius="0,0,13,13" ClipToBounds="True">
+                    <Grid x:Name="BrowserHost" />
+                </Border>
+
+                <Border x:Name="SettingsDrawer" Width="360" HorizontalAlignment="Right"
+                        VerticalAlignment="Stretch" Margin="0,12,12,12" Padding="22"
+                        Background="{DynamicResource GlassSurface}"
+                        BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
+                        CornerRadius="18" Visibility="Collapsed">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="SettingsDrawerTransform" X="24" />
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                            <Button DockPanel.Dock="Right" Content="×" Width="34" Height="32"
+                                    Padding="0" Click="CloseSettingsButton_Click" />
+                            <StackPanel>
+                                <TextBlock Text="НАСТРОЙКИ" FontSize="9" FontWeight="Bold"
+                                           Foreground="{DynamicResource GlassAccent}" />
+                                <TextBlock Text="Настройки браузера" FontSize="22"
+                                           FontWeight="SemiBold" Margin="0,5,0,0" />
+                                <TextBlock Text="Поиск, вкладки и рабочее пространство"
+                                           FontSize="11" Foreground="{DynamicResource GlassMuted}"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <StackPanel Visibility="Collapsed">
+                                <TextBlock Text="ВНЕШНИЙ ВИД" FontSize="9" FontWeight="Bold"
+                                           Foreground="{DynamicResource GlassMuted}" Margin="0,0,0,12" />
+                                <TextBlock Text="Тема" FontSize="12" Margin="0,0,0,6" />
+                                <ComboBox x:Name="ThemeBox" Height="36" Margin="0,0,0,14">
+                                    <ComboBoxItem Content="Midnight" />
+                                    <ComboBoxItem Content="Obsidian" />
+                                    <ComboBoxItem Content="Frost" />
+                                </ComboBox>
+                                <TextBlock Text="Акцентный цвет" FontSize="12" Margin="0,0,0,6" />
+                                <ComboBox x:Name="AccentBox" Height="36" Margin="0,0,0,10">
+                                    <ComboBoxItem Content="Violet" />
+                                    <ComboBoxItem Content="Cyan" />
+                                    <ComboBoxItem Content="Emerald" />
+                                    <ComboBoxItem Content="Amber" />
+                                    <ComboBoxItem Content="Rose" />
+                                </ComboBox>
+                                <TextBlock Text="Свой цвет · HEX" FontSize="12" Margin="0,0,0,6" />
+                                <TextBox x:Name="CustomAccentBox" Height="34" Margin="0,0,0,14"
+                                         ToolTip="Например, #A78BFA или #62D8E8" />
+                                </StackPanel>
+                                <TextBlock Text="Интерфейс" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <TextBlock Text="Плотность интерфейса" FontSize="12" Margin="0,0,0,6" />
+                                <ComboBox x:Name="DensityBox" Height="36" Margin="0,0,0,14">
+                                    <ComboBoxItem Content="Comfortable" />
+                                    <ComboBoxItem Content="Compact" />
+                                </ComboBox>
+                                <StackPanel Visibility="Collapsed">
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Прозрачность панелей" FontSize="12" />
+                                    <TextBlock x:Name="SurfaceOpacityLabel" DockPanel.Dock="Right"
+                                               Text="92%" FontSize="10"
+                                               Foreground="{DynamicResource GlassAccent}" />
+                                </DockPanel>
+                                <Slider x:Name="SurfaceOpacitySlider" Minimum="65" Maximum="100"
+                                        Value="92" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Height="26" Margin="0,0,0,16"
+                                        ValueChanged="SurfaceOpacitySlider_ValueChanged" />
+                                </StackPanel>
+                                <TextBlock Text="Поиск" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <TextBlock Text="Поисковик по умолчанию" FontSize="12" Margin="0,0,0,6" />
+                                <ComboBox x:Name="SearchEngineBox" Height="36" Margin="0,0,0,18">
+                                    <ComboBoxItem Content="DuckDuckGo" />
+                                    <ComboBoxItem Content="Google" />
+                                    <ComboBoxItem Content="Bing" />
+                                    <ComboBoxItem Content="Brave Search" />
+                                </ComboBox>
+
+                                <Border Height="1" Background="{DynamicResource GlassBorder}" Margin="0,0,0,18" />
+                                <TextBlock Text="РАБОЧЕЕ ПРОСТРАНСТВО" FontSize="9" FontWeight="Bold"
+                                           Foreground="{DynamicResource GlassMuted}" Margin="0,0,0,12" />
+                                <CheckBox x:Name="ShowSidebarCheck" Content="Показывать боковую панель"
+                                          Margin="0,0,0,12" />
+                                <CheckBox x:Name="ShowBookmarksCheck" Content="Показывать панель закладок"
+                                          Margin="0,0,0,12" />
+                                <CheckBox x:Name="RestoreSessionCheck" Content="Восстанавливать вкладки при запуске"
+                                          Margin="0,0,0,12" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <StackPanel Grid.Row="2" Margin="0,16,0,0">
+                            <Button Content="Применить настройки" Click="ApplySettingsButton_Click"
+                                    Background="{DynamicResource GlassAccent}"
+                                    Foreground="#100D18" FontWeight="Bold" Height="42" />
+                            <TextBlock Text="Настройки сохраняются локально на этом ПК."
+                                       FontSize="9" Foreground="{DynamicResource GlassMuted}"
+                                       TextWrapping="Wrap" Margin="2,10,2,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="5" Background="{DynamicResource GlassCanvas}" Padding="8,5">
+                <DockPanel>
+                    <TextBlock Text="GLASS / WINDOWS" Foreground="{DynamicResource GlassMuted}"
+                               FontSize="8" VerticalAlignment="Center" />
+                    <TextBlock x:Name="StatusText" DockPanel.Dock="Right" Text="Готов к работе"
+                               Foreground="{DynamicResource GlassMuted}" FontSize="8"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
