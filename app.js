@@ -32,6 +32,36 @@ function safeHostLabel(value){
  const url=safeHttpUrl(value);if(!url)return "?";
  try{return new URL(url).hostname.replace(/^www\./,"").slice(0,1).toUpperCase()||"?"}catch{return "?"}
 }
+const recentClosedKey="glass-recent-closed";
+function renderDesktopTabs(){
+ const root=$("#desktopTabItems");if(!root)return;
+ const items=glassPrivateMode?glassPrivateTabs:readList("glass-tabs");
+ root.innerHTML=items.slice(0,12).map(t=>'<div class="desktop-tab-entry"><button type="button" class="desktop-tab-open" data-desktop-open="'+safe(t.id)+'" title="'+safe(t.title||t.url||"Новая вкладка")+'"><span class="desktop-tab-favicon">'+safeHostLabel(t.url)+'</span><span class="desktop-tab-title">'+safe(t.title||t.url||"Новая вкладка")+'</span></button><button type="button" class="desktop-tab-close" data-desktop-close="'+safe(t.id)+'" aria-label="Закрыть вкладку">×</button></div>').join("");
+ const count=String(items.length);
+ ["desktopTabCount","desktopTabCountTop"].forEach(id=>{const el=$("#"+id);if(el)el.textContent=count});
+}
+function renderRecent(){
+ const root=$("#recentList");if(!root)return;
+ const items=readList(recentClosedKey).slice(0,4);
+ if(!items.length){root.innerHTML='<span class="empty-symbol">◷</span><span>Недавно закрытые вкладки появятся здесь.</span>';return}
+ root.innerHTML=items.map((item,index)=>'<div class="recent-item"><span class="recent-item-icon">'+safeHostLabel(item.url)+'</span><span class="recent-item-copy"><strong>'+safe(item.title||item.url)+'</strong><small>'+safe(item.url)+'</small></span><button type="button" data-reopen-recent="'+index+'" aria-label="Восстановить вкладку">↗</button></div>').join("");
+}
+function rememberClosed(tab){
+ if(!tab||!safeHttpUrl(tab.url))return;
+ const items=readList(recentClosedKey);
+ items.unshift({...tab,closedAt:Date.now()});
+ write(recentClosedKey,items.slice(0,20));
+ renderRecent();
+}
+function restoreClosedTab(index=0){
+ const items=readList(recentClosedKey),item=items[index];if(!item)return;
+ const url=safeHttpUrl(item.url);if(!url)return;
+ const tabs=readList("glass-tabs");
+ tabs.unshift({id:"t"+Date.now(),title:item.title||new URL(url).hostname,url,space:activeSpace,created:Date.now()});
+ write("glass-tabs",tabs.slice(0,100));
+ items.splice(index,1);write(recentClosedKey,items);
+ renderDesktopTabs();renderRecent();openStoredUrl(url);
+}
 function openStoredUrl(value){const url=safeHttpUrl(value);if(!url)return;if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank");if(opened)opened.opener=null;else window.location.assign(url)}else window.location.assign(url)}
 $("#closeDialog").addEventListener("click",close);
 dialog.addEventListener("click",e=>{if(e.target===dialog)close()});
@@ -117,7 +147,7 @@ function renderTabsPanel(filter=""){
  (cards||'<div class="empty-panel"><span>⌗</span><strong>'+(tabs.length?"No matching tabs":"No saved tabs yet")+'</strong><small>Add a website or search from the home screen.</small></div>')+
  (tabs.length?action("Close all tabs","closeAllTabs"):""));
  $("#tabFilter").addEventListener("input",e=>{const pos=e.target.selectionStart;tabsPanel(e.target.value);const el=$("#tabFilter");el.focus();el.setSelectionRange(pos,pos)});
- $("#addTab").addEventListener("click",()=>{const raw=$("#newTabUrl").value.trim();if(!raw)return;const url=normalizeUrl(raw);if(!/^https?:\/\//i.test(url))return;tabs.unshift({id:"t"+Date.now(),title:new URL(url).hostname,url,space:$("#newTabSpace").value,created:Date.now()});write("glass-tabs",tabs);tabsPanel(filter)});
+ $("#addTab").addEventListener("click",()=>{const raw=$("#newTabUrl").value.trim();if(!raw)return;const url=normalizeUrl(raw);if(!/^https?:\/\//i.test(url))return;tabs.unshift({id:"t"+Date.now(),title:new URL(url).hostname,url,space:$("#newTabSpace").value,created:Date.now()});write("glass-tabs",tabs);renderDesktopTabs();tabsPanel(filter)});
  content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const t=tabs.find(x=>x.id===b.dataset.open);if(t)openStoredUrl(t.url)}));
 content.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>{
   const t=tabs.find(x=>x.id===b.dataset.save),url=safeHttpUrl(t?.url);if(!t||!url)return;
@@ -125,9 +155,9 @@ content.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()
   if(!items.some(item=>safeHttpUrl(item.url)===url))items.unshift({title:t.title||new URL(url).hostname,url,at:Date.now()});
   write("glass-saved",items.slice(0,200));b.disabled=true;b.textContent="★";b.setAttribute("aria-label","Saved to bookmarks");
  }));
- content.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{write("glass-tabs",tabs.filter(x=>x.id!==b.dataset.close));tabsPanel(filter)}));
+ content.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{const item=tabs.find(x=>x.id===b.dataset.close);rememberClosed(item);write("glass-tabs",tabs.filter(x=>x.id!==b.dataset.close));renderDesktopTabs();tabsPanel(filter)}));
  content.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("change",()=>{const t=tabs.find(x=>x.id===b.dataset.move);if(t)t.space=b.value;write("glass-tabs",tabs);tabsPanel(filter)}));
- $("#closeAllTabs")?.addEventListener("click",()=>{write("glass-tabs",[]);tabsPanel()});
+ $("#closeAllTabs")?.addEventListener("click",()=>{tabs.forEach(rememberClosed);write("glass-tabs",[]);renderDesktopTabs();tabsPanel()});
 }
 function settingsPanel(){show(panelHead("PREFERENCES","Settings","Tune the browser without leaving its visual system.")+
  '<div class="panel-list"><button class="panel-row" id="settingsAppearance"><span class="row-icon">◐</span><span class="row-main"><strong>Appearance</strong><small>Theme, blur, transparency and shape</small></span><span class="row-trail">›</span></button><div class="panel-row static-row"><span class="row-icon">☼</span><span class="row-main"><strong>Reduce motion</strong><small>Respect device accessibility setting</small></span><span class="row-trail">Auto</span></div><div class="panel-row static-row"><span class="row-icon">☁</span><span class="row-main"><strong>Sync</strong><small>Cloud sync will be connected later</small></span><span class="row-trail">Soon</span></div></div>')}
@@ -260,6 +290,7 @@ const glassOriginalMenuPanel=menuPanel;
 const glassOriginalTabsPanel=renderTabsPanel;
 function glassSetPrivateMode(enabled){
   glassPrivateMode=!!enabled;
+  if(!glassPrivateMode)glassPrivateTabs=[];
   document.body.classList.toggle("private-mode",glassPrivateMode);
   let badge=$("#privateModeBadge");
   if(glassPrivateMode){
@@ -271,13 +302,14 @@ function glassSetPrivateMode(enabled){
       $(".topbar").appendChild(badge);
     }
   }else if(badge)badge.remove();
+  renderDesktopTabs();
   close();
 }
 function menuPanel(){
   glassOriginalMenuPanel();
   const block=document.createElement("div");
   block.className="private-menu-entry";
-  block.innerHTML='<div><strong>Приватный режим</strong><small>Отдельные вкладки без записи истории</small></div><button type="button" id="togglePrivateMode">'+(glassPrivateMode?"Выключить":"Включить")+'</button>';
+  block.innerHTML='<div><strong>Приватный режим</strong><small>Вкладки не сохраняются в GLASS. Внешний браузер может записывать посещения.</small></div><button type="button" id="togglePrivateMode">'+(glassPrivateMode?"Выключить":"Включить")+'</button>';
   content.appendChild(block);
   $("#togglePrivateMode").addEventListener("click",()=>glassSetPrivateMode(!glassPrivateMode));
 }
@@ -294,22 +326,62 @@ function tabsPanel(filter=""){
   $("#addPrivateTab").addEventListener("click",()=>{
     const raw=$("#privateTabUrl").value.trim();if(!raw)return;
     const url=normalizeUrl(raw);glassPrivateTabs.unshift({id:"p"+Date.now(),title:/^https?:/.test(url)?new URL(url).hostname:raw,url});
-    tabsPanel(filter);
+    renderDesktopTabs();tabsPanel(filter);
   });
   content.querySelectorAll("[data-private-open]").forEach(b=>b.addEventListener("click",()=>{const t=glassPrivateTabs.find(x=>x.id===b.dataset.privateOpen);if(t)window.location.assign(t.url)}));
-  content.querySelectorAll("[data-private-close]").forEach(b=>b.addEventListener("click",()=>{glassPrivateTabs=glassPrivateTabs.filter(x=>x.id!==b.dataset.privateClose);tabsPanel(filter)}));
-  $("#closePrivateTabs")?.addEventListener("click",()=>{glassPrivateTabs=[];tabsPanel()});
+  content.querySelectorAll("[data-private-close]").forEach(b=>b.addEventListener("click",()=>{glassPrivateTabs=glassPrivateTabs.filter(x=>x.id!==b.dataset.privateClose);renderDesktopTabs();tabsPanel(filter)}));
+  $("#closePrivateTabs")?.addEventListener("click",()=>{glassPrivateTabs=[];renderDesktopTabs();tabsPanel()});
 }
 function search(q){
   q=q.trim();if(!q)return;
   const url=normalizeUrl(q);
   if(glassPrivateMode){
     glassPrivateTabs.unshift({id:"p"+Date.now(),title:q,url});
+    renderDesktopTabs();
   }else{
     const data=readList("glass-history");
     data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));
     const tabs=readList("glass-tabs");
     tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));
+    renderDesktopTabs();
   }
   if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank");if(opened)opened.opener=null;else window.location.assign(url)}else window.location.assign(url);
 }
+
+// Desktop tab strip, recently closed pages and keyboard navigation.
+$("#desktopTabStrip")?.addEventListener("click",event=>{
+ const closeButton=event.target.closest("[data-desktop-close]");
+ if(closeButton){
+  const id=closeButton.dataset.desktopClose;
+  if(glassPrivateMode)glassPrivateTabs=glassPrivateTabs.filter(tab=>tab.id!==id);
+  else{
+   const tabs=readList("glass-tabs"),item=tabs.find(tab=>tab.id===id);
+   rememberClosed(item);write("glass-tabs",tabs.filter(tab=>tab.id!==id));
+  }
+  renderDesktopTabs();return;
+ }
+ const openButton=event.target.closest("[data-desktop-open]");
+ if(openButton){
+  const items=glassPrivateMode?glassPrivateTabs:readList("glass-tabs");
+  const item=items.find(tab=>tab.id===openButton.dataset.desktopOpen);
+  if(item)openStoredUrl(item.url);
+ }
+});
+$("#recentList")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-reopen-recent]");
+ if(button)restoreClosedTab(Number(button.dataset.reopenRecent));
+});
+document.addEventListener("keydown",event=>{
+ const modifier=event.ctrlKey||event.metaKey;
+ if(!modifier||event.altKey)return;
+ const key=event.key.toLowerCase();
+ if(key==="t"&&event.shiftKey){event.preventDefault();restoreClosedTab(0);return}
+ if(/^[1-9]$/.test(key)){
+  const items=glassPrivateMode?glassPrivateTabs:readList("glass-tabs");
+  const item=items[Number(key)-1];
+  if(item){event.preventDefault();openStoredUrl(item.url)}
+ }
+});
+window.addEventListener("storage",()=>{renderDesktopTabs();renderRecent()});
+renderDesktopTabs();
+renderRecent();
