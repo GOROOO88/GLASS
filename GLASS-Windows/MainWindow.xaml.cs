@@ -476,6 +476,10 @@ public partial class MainWindow : Window
                 ActiveView?.CoreWebView2?.Reload();
                 e.Handled = true;
                 break;
+            case Key.J:
+                DownloadsButton_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
             case Key.Tab:
                 if (BrowserTabs.Items.Count > 1)
                     BrowserTabs.SelectedIndex = (BrowserTabs.SelectedIndex + (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? BrowserTabs.Items.Count - 1 : 1)) % BrowserTabs.Items.Count;
