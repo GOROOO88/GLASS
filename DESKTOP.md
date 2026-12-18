@@ -13,7 +13,7 @@
 | --- | --- |
 | Ctrl/Cmd + L | Focus and select the address/search field |
 | Ctrl/Cmd + T | Start a new search tab |
-| Ctrl/Cmd + Shift + T | Open the saved tab manager |
+| Ctrl/Cmd + Shift + E | Open the saved tab manager |
 
 ## Important platform boundary
 
