@@ -28,6 +28,9 @@ public partial class MainWindow
     }
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
+        => _ = AddTabAsync(GlassThemes);
+
+    private void BrowserSettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var preferences = _data.Preferences ??= new BrowserPreferences();
         SelectComboItem(ThemeBox, preferences.Theme);
@@ -51,6 +54,7 @@ public partial class MainWindow
 
     private void ShowSettingsDrawer()
     {
+        BrowserHost.Visibility = Visibility.Hidden;
         SettingsDrawer.Visibility = Visibility.Visible;
         SettingsDrawer.Opacity = 0;
         SettingsDrawerTransform.X = 24;
@@ -66,7 +70,11 @@ public partial class MainWindow
         if (SettingsDrawer.Visibility != Visibility.Visible) return;
         var easing = new QuadraticEase { EasingMode = EasingMode.EaseIn };
         var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(130)) { EasingFunction = easing };
-        fade.Completed += (_, _) => SettingsDrawer.Visibility = Visibility.Collapsed;
+        fade.Completed += (_, _) =>
+        {
+            SettingsDrawer.Visibility = Visibility.Collapsed;
+            BrowserHost.Visibility = Visibility.Visible;
+        };
         SettingsDrawer.BeginAnimation(OpacityProperty, fade);
         SettingsDrawerTransform.BeginAnimation(TranslateTransform.XProperty,
             new DoubleAnimation(0, 18, TimeSpan.FromMilliseconds(150)) { EasingFunction = easing });
@@ -96,11 +104,12 @@ public partial class MainWindow
     private void ApplyPreferences()
     {
         var preferences = _data.Preferences ??= new BrowserPreferences();
-        var palette = preferences.Theme switch
+        var palette = preferences.GlassTheme switch
         {
-            "Obsidian" => new[] { "#080B0F", "#10161C", "#18212A", "#2B3944", "#E6EEF2", "#8496A2" },
-            "Frost" => new[] { "#E8EEF7", "#F5F8FD", "#FFFFFF", "#C9D4E3", "#182438", "#64748B" },
-            _ => new[] { "#090A12", "#11111B", "#191827", "#302A43", "#E9E4F4", "#918AA3" }
+            "Ocean" => new[] { "#07101B", "#101B2B", "#192C40", "#304963", "#E5F3FF", "#91ABC3" },
+            "Emerald" => new[] { "#071410", "#10231D", "#19352A", "#305343", "#E5FFF0", "#91B5A3" },
+            "Rose" => new[] { "#190A16", "#291321", "#3B1C32", "#5C304C", "#FFEAF5", "#C19BAF" },
+            _ => new[] { "#090716", "#151025", "#211936", "#3D2D59", "#F1E9FF", "#AB99C5" }
         };
 
         SetBrush("GlassCanvas", palette[0]);
@@ -110,29 +119,9 @@ public partial class MainWindow
         SetBrush("GlassBorder", palette[3], Math.Min(1, opacity + .12));
         SetBrush("GlassText", palette[4]);
         SetBrush("GlassMuted", palette[5]);
-        SetBrush("GlassHover", preferences.Theme switch
-        {
-            "Frost" => "#E4EBF5",
-            "Obsidian" => "#222D36",
-            _ => "#252039"
-        });
-        SetBrush("GlassSelected", preferences.Theme switch
-        {
-            "Frost" => "#DDE6F2",
-            "Obsidian" => "#263440",
-            _ => "#29223D"
-        });
-
-        var accent = preferences.Accent switch
-        {
-            "Cyan" => "#62D8E8",
-            "Emerald" => "#67D6A0",
-            "Amber" => "#F2B96B",
-            "Rose" => "#F28FAF",
-            "Violet" => "#A78BFA",
-            _ => IsHexColor(preferences.Accent) ? preferences.Accent : "#A78BFA"
-        };
-        SetBrush("GlassAccent", accent);
+        SetBrush("GlassHover", palette[3]);
+        SetBrush("GlassSelected", palette[2]);
+        SetBrush("GlassAccent", IsHexColor(preferences.GlassAccent) ? preferences.GlassAccent : "#A855F7");
 
         SidebarColumn.Width = preferences.ShowSidebar ? new GridLength(76) : new GridLength(0);
         BookmarkBarRow.Height = preferences.ShowBookmarksBar

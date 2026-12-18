@@ -6,7 +6,7 @@
         Foreground="{DynamicResource GlassText}" FontFamily="Segoe UI"
         Initialized="MainWindow_CustomizationInitialized"
         Loaded="MainWindow_Loaded" Closing="MainWindow_Closing" KeyDown="Window_KeyDown">
-    <Grid x:Name="RootGrid" Margin="12">
+    <Grid x:Name="RootGrid" Margin="0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="SidebarColumn" Width="76" />
             <ColumnDefinition Width="*" />
@@ -46,12 +46,12 @@
 
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="46" />
+                <RowDefinition Height="0" />
+                <RowDefinition Height="44" />
                 <RowDefinition Height="52" />
-                <RowDefinition Height="58" />
                 <RowDefinition x:Name="BookmarkBarRow" Height="38" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="28" />
+                <RowDefinition Height="24" />
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0" Background="{DynamicResource GlassSurface}"
@@ -90,6 +90,8 @@
                     <Button DockPanel.Dock="Right" Content="+" Width="38" Padding="0"
                             FontSize="20" Click="NewTabButton_Click"
                             ToolTip="Новая вкладка (Ctrl+T)" />
+                    <Button DockPanel.Dock="Right" Content="⌂" Width="38" Padding="0"
+                            FontSize="19" Click="HomeButton_Click" ToolTip="Главная GLASS" />
                     <TabControl x:Name="BrowserTabs"
                                 SelectionChanged="BrowserTabs_SelectionChanged" />
                 </DockPanel>
@@ -104,6 +106,7 @@
                         <ColumnDefinition Width="40" />
                         <ColumnDefinition Width="40" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
@@ -131,6 +134,8 @@
                     <Button x:Name="DownloadsButton" Grid.Column="7" Content="↓"
                             FontSize="17" Padding="0" Click="DownloadsButton_Click"
                             ToolTip="Загрузки" />
+                    <Button Grid.Column="8" Content="✧" FontSize="21" Padding="0"
+                            Click="SettingsButton_Click" ToolTip="Студия тем" />
                 </Grid>
             </Border>
 
@@ -195,6 +200,7 @@
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
+                                <StackPanel Visibility="Collapsed">
                                 <TextBlock Text="ВНЕШНИЙ ВИД" FontSize="9" FontWeight="Bold"
                                            Foreground="{DynamicResource GlassMuted}" Margin="0,0,0,12" />
                                 <TextBlock Text="Тема" FontSize="12" Margin="0,0,0,6" />
@@ -214,11 +220,13 @@
                                 <TextBlock Text="Свой цвет · HEX" FontSize="12" Margin="0,0,0,6" />
                                 <TextBox x:Name="CustomAccentBox" Height="34" Margin="0,0,0,14"
                                          ToolTip="Например, #A78BFA или #62D8E8" />
+                                </StackPanel>
                                 <TextBlock Text="Плотность интерфейса" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox x:Name="DensityBox" Height="36" Margin="0,0,0,14">
                                     <ComboBoxItem Content="Comfortable" />
                                     <ComboBoxItem Content="Compact" />
                                 </ComboBox>
+                                <StackPanel Visibility="Collapsed">
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="Прозрачность панелей" FontSize="12" />
                                     <TextBlock x:Name="SurfaceOpacityLabel" DockPanel.Dock="Right"
@@ -229,6 +237,7 @@
                                         Value="92" TickFrequency="1" IsSnapToTickEnabled="True"
                                         Height="26" Margin="0,0,0,16"
                                         ValueChanged="SurfaceOpacitySlider_ValueChanged" />
+                                </StackPanel>
                                 <TextBlock Text="Поисковик по умолчанию" FontSize="12" Margin="0,0,0,6" />
                                 <ComboBox x:Name="SearchEngineBox" Height="36" Margin="0,0,0,18">
                                     <ComboBoxItem Content="DuckDuckGo" />

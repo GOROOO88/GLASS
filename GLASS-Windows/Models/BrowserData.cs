@@ -14,6 +14,7 @@ public sealed class BrowserData
     public List<BrowserSessionTab> OpenTabs { get; set; } = [];
     public List<BrowserDownloadEntry> Downloads { get; set; } = [];
     public BrowserPreferences Preferences { get; set; } = new();
+    public List<GlassShortcut>? GlassShortcuts { get; set; }
 
     public static BrowserData Load(string path)
     {
@@ -52,6 +53,15 @@ public sealed class BrowserPreferences
     public bool ShowSidebar { get; set; } = true;
     public bool ShowBookmarksBar { get; set; } = true;
     public bool RestoreSession { get; set; } = true;
+    public string GlassTheme { get; set; } = "Violet";
+    public string GlassAccent { get; set; } = "#A855F7";
+    public int GlassOpacity { get; set; } = 70;
+    public int GlassBlur { get; set; } = 80;
+    public int GlassRadius { get; set; } = 20;
+    public string GlassBackground { get; set; } = "Theme";
+    public string GlassIcons { get; set; } = "Standard";
+    public bool GlassAnimations { get; set; } = true;
+    public int GlassVersion { get; set; }
 }
 
 
@@ -131,4 +141,5 @@ public sealed class BrowserDownloadEntry : INotifyPropertyChanged
 public sealed record BrowserHistoryEntry(string Title, string Url, DateTimeOffset VisitedAt);
 public sealed record BrowserBookmark(string Title, string Url, DateTimeOffset SavedAt);
 public sealed record BrowserClosedTab(string Title, string Url, DateTimeOffset ClosedAt);
-public sealed record BrowserSessionTab(string Title, string Url);
+public sealed record BrowserSessionTab(string Title, string Url, string Group = "Personal");
+public sealed record GlassShortcut(string Name, string Url);

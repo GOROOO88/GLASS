@@ -10,46 +10,6 @@ namespace GLASS.Windows;
 
 public partial class MainWindow : Window
 {
-    private const string NewTabHtml = """
-        <!doctype html>
-        <html lang="ru">
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Новая вкладка · GLASS</title>
-        <style>
-          *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;
-          background:radial-gradient(ellipse at 50% 25%,#241c3d 0,#11101a 42%,#090a12 100%);
-          color:#eee8fb;font:15px Segoe UI,Arial,sans-serif}
-          main{width:min(680px,90vw);text-align:center;padding:40px 20px}
-          .mark{font-size:42px;color:#b69cff;text-shadow:0 0 30px #a78bfa55}
-          .eyebrow{margin-top:22px;color:#a78bfa;font:10px Consolas,monospace;letter-spacing:.24em}
-          h1{font-size:42px;letter-spacing:-.06em;margin:10px 0}
-          p{color:#9992aa;font-size:13px;margin:0 0 28px}
-          form{display:flex;gap:8px;padding:7px;border:1px solid #55456f;border-radius:16px;
-          background:#171522;box-shadow:0 18px 60px #0005}
-          input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#eee8fb;
-          padding:12px 14px;font:14px Segoe UI,Arial,sans-serif}
-          button{border:0;border-radius:10px;padding:0 18px;background:#a78bfa;color:#171225;
-          font-weight:700;cursor:pointer}
-          small{display:block;margin-top:18px;color:#777184;font:9px Consolas,monospace}
-          .privacy-note{color:#d8c8ff;font:12px Segoe UI,Arial,sans-serif;line-height:1.5;margin:0 0 18px}
-        </style>
-        <main>
-          <div class="mark">◈</div><div class="eyebrow">YOUR SPACE / YOUR WEB</div>
-          <h1>GLASS</h1><p>Введите адрес или найдите что-нибудь в сети.</p>
-          <form id="search"><input id="query" autofocus autocomplete="off" placeholder="Поиск или адрес сайта"><button>Открыть</button></form>
-          <small>ЛОКАЛЬНЫЙ ПРОФИЛЬ · WEBVIEW2</small>
-        </main>
-        <script>
-          document.getElementById('search').addEventListener('submit',event=>{
-            event.preventDefault();
-            const value=document.getElementById('query').value.trim();
-            if(value)location.href='https://duckduckgo.com/?q='+encodeURIComponent(value);
-          });
-        </script>
-        </html>
-        """;
-
     private readonly string _appFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GLASS");
     private readonly bool _isPrivate;
@@ -88,6 +48,12 @@ public partial class MainWindow : Window
             }
             InitializeDownloads();
             _data.Preferences ??= new BrowserPreferences();
+            if (_data.Preferences.GlassVersion == 0)
+            {
+                _data.Preferences.ShowSidebar = false;
+                _data.Preferences.ShowBookmarksBar = false;
+                _data.Preferences.GlassVersion = 1;
+            }
             ApplyPreferences();
             var userDataFolder = Path.Combine(_appFolder, "WebView2");
             _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
@@ -101,7 +67,7 @@ public partial class MainWindow : Window
                     await AddTabAsync();
                 else
                     foreach (var item in savedTabs)
-                        await AddTabAsync(item.Url);
+                        await AddTabAsync(item.Url, group: item.Group);
             }
             finally
             {
@@ -121,7 +87,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<WebView2?> AddTabAsync(string? address = null, bool forPopup = false)
+    private async Task<WebView2?> AddTabAsync(string? address = null, bool forPopup = false, string group = "Personal")
     {
         if (_environment is null) return null;
 
@@ -157,13 +123,16 @@ public partial class MainWindow : Window
         header.Children.Add(title);
         header.Children.Add(close);
         tab.Header = header;
-        tab.Tag = new TabEntry(view, title);
+        tab.Tag = new TabEntry(view, title, NormalizeGroup(group));
 
         BrowserTabs.Items.Add(tab);
         BrowserTabs.SelectedItem = tab;
 
         await view.EnsureCoreWebView2Async(_environment);
         var core = view.CoreWebView2;
+        core.SetVirtualHostNameToFolderMapping("glass.local", Path.Combine(AppContext.BaseDirectory, "Assets"),
+            CoreWebView2HostResourceAccessKind.DenyCors);
+        core.WebMessageReceived += async (_, args) => await HandleGlassMessageAsync(core, tab, args);
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.IsZoomControlEnabled = true;
@@ -179,7 +148,7 @@ public partial class MainWindow : Window
             }
             else if (BrowserTabs.SelectedItem == tab)
             {
-                AddressBox.Text = args.Uri == "about:blank" ? "" : args.Uri;
+                AddressBox.Text = args.Uri == "about:blank" || IsGlassUrl(args.Uri) ? "" : args.Uri;
                 StatusText.Text = "Загрузка…";
             }
         };
@@ -189,13 +158,14 @@ public partial class MainWindow : Window
             if (BrowserTabs.SelectedItem == tab)
             {
                 var completedUrl = core.Source?.ToString();
-                AddressBox.Text = IsAllowedUrl(completedUrl) && completedUrl != "about:blank" ? completedUrl! : "";
+                AddressBox.Text = IsAllowedUrl(completedUrl) && completedUrl != "about:blank" && !IsGlassUrl(completedUrl) ? completedUrl! : "";
                 UpdateNavigationButtons(view);
                 StatusText.Text = args.IsSuccess ? "Готово" : "Страница не загрузилась";
             }
 
             if (args.IsSuccess)
                 RecordHistory(core.Source?.ToString(), core.DocumentTitle);
+            RefreshGlassPages();
         };
 
         core.DocumentTitleChanged += (_, _) =>
@@ -210,7 +180,7 @@ public partial class MainWindow : Window
             var deferral = args.GetDeferral();
             try
             {
-                var newView = await AddTabAsync(forPopup: true);
+                var newView = await AddTabAsync(forPopup: true, group: (tab.Tag as TabEntry)?.Group ?? "Personal");
                 if (newView?.CoreWebView2 is { } newCore)
                     args.NewWindow = newCore;
                 else
@@ -236,14 +206,7 @@ public partial class MainWindow : Window
         {
             if (string.IsNullOrWhiteSpace(address))
             {
-                var newTabHtml = NewTabHtml;
-                if (_isPrivate)
-                {
-                    newTabHtml = newTabHtml
-                        .Replace("ЛОКАЛЬНЫЙ ПРОФИЛЬ · WEBVIEW2", "ПРИВАТНЫЙ РЕЖИМ · ИСТОРИЯ НЕ СОХРАНЯЕТСЯ", StringComparison.Ordinal)
-                        .Replace("<form id=\"search\">", "<p class=\"privacy-note\">История, cookies и данные сайтов не сохранятся. Файлы останутся на компьютере; сайты, поисковик и сеть всё равно видят трафик.</p><form id=\"search\">", StringComparison.Ordinal);
-                }
-                core.NavigateToString(newTabHtml.Replace("https://duckduckgo.com/?q=", GetSearchUrlPrefix(), StringComparison.Ordinal));
+                core.Navigate(GlassHome);
             }
             else
                 Navigate(view, address);
@@ -293,7 +256,7 @@ public partial class MainWindow : Window
         BrowserHost.Children.Clear();
         BrowserHost.Children.Add(tab.View);
         var currentUrl = tab.View.Source?.ToString();
-        AddressBox.Text = IsAllowedUrl(currentUrl) && currentUrl != "about:blank" ? currentUrl! : "";
+        AddressBox.Text = IsAllowedUrl(currentUrl) && currentUrl != "about:blank" && !IsGlassUrl(currentUrl) ? currentUrl! : "";
         Title = FormatWindowTitle(tab.View.CoreWebView2?.DocumentTitle);
         UpdateNavigationButtons(tab.View);
     }
@@ -338,6 +301,11 @@ public partial class MainWindow : Window
 
     private async void NewTabButton_Click(object sender, RoutedEventArgs e) => await AddTabAsync();
 
+    private void HomeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveView?.CoreWebView2 is { } core) core.Navigate(GlassHome);
+    }
+
     private void PrivateWindowButton_Click(object sender, RoutedEventArgs e) => OpenPrivateWindow();
 
     private void OpenPrivateWindow()
@@ -356,7 +324,7 @@ public partial class MainWindow : Window
         if (tab.Tag is TabEntry entry)
         {
             var url = entry.View.Source?.ToString();
-            if (!_isPrivate && IsAllowedUrl(url) && url != "about:blank")
+            if (!_isPrivate && IsAllowedUrl(url) && url != "about:blank" && !IsGlassUrl(url))
             {
                 _data.RecentlyClosed.Insert(0, new BrowserClosedTab(
                     string.IsNullOrWhiteSpace(entry.View.CoreWebView2?.DocumentTitle) ? url! : entry.View.CoreWebView2!.DocumentTitle,
@@ -396,13 +364,14 @@ public partial class MainWindow : Window
     {
         var view = ActiveView;
         var url = view?.Source?.ToString();
-        if (!IsAllowedUrl(url) || url == "about:blank") return;
+        if (!IsAllowedUrl(url) || url == "about:blank" || IsGlassUrl(url)) return;
 
         var title = view?.CoreWebView2?.DocumentTitle;
         _data.Bookmarks.RemoveAll(item => item.Url == url);
         _data.Bookmarks.Insert(0, new BrowserBookmark(
             string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
         SaveData();
+        RefreshGlassPages();
         StatusText.Text = _isPrivate
             ? "Закладка доступна только до закрытия приватного окна"
             : "Добавлено в закладки";
@@ -456,7 +425,7 @@ public partial class MainWindow : Window
 
     private void RecordHistory(string? url, string? title)
     {
-        if (_isPrivate || !IsAllowedUrl(url) || url == "about:blank") return;
+        if (_isPrivate || !IsAllowedUrl(url) || url == "about:blank" || IsGlassUrl(url)) return;
         PersistOpenTabs();
         _data.History.Insert(0, new BrowserHistoryEntry(
             string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
@@ -473,8 +442,8 @@ public partial class MainWindow : Window
             .Select(entry => entry!)
             .Select(entry => new BrowserSessionTab(
                 string.IsNullOrWhiteSpace(entry.View.CoreWebView2?.DocumentTitle) ? "Новая вкладка" : entry.View.CoreWebView2!.DocumentTitle,
-                entry.View.Source?.ToString() ?? ""))
-            .Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank")
+                entry.View.Source?.ToString() ?? "", entry.Group))
+            .Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank" && !IsGlassUrl(item.Url))
             .Take(20)
             .ToList();
     }
@@ -570,4 +539,4 @@ public partial class MainWindow : Window
     }
 }
 
-internal sealed record TabEntry(WebView2 View, TextBlock Title);
+internal sealed record TabEntry(WebView2 View, TextBlock Title, string Group);
