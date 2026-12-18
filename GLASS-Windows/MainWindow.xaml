@@ -4,7 +4,7 @@
         Title="GLASS" Width="1360" Height="860" MinWidth="900" MinHeight="580"
         WindowStartupLocation="CenterScreen" Background="#090A12"
         Foreground="#E9E4F4" FontFamily="Segoe UI"
-        Loaded="MainWindow_Loaded" KeyDown="Window_KeyDown">
+        Loaded="MainWindow_Loaded" Closing="MainWindow_Closing" KeyDown="Window_KeyDown">
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="42" />
