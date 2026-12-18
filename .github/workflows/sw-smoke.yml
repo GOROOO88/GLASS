@@ -1,15 +1,19 @@
-name: GLASS service worker checks
+name: GLASS service worker and UI smoke checks
 
 on:
   push:
     branches:
       - fix/pwa-cache-safety
+      - ux/ios-glass-refresh-2026-12-18
   pull_request:
     branches:
       - main
+      - fix/pwa-cache-safety
     paths:
       - "sw.js"
       - "scripts/sw-smoke.test.mjs"
+      - "index.html"
+      - "design-refresh.css"
       - ".github/workflows/sw-smoke.yml"
 
 permissions:
@@ -22,5 +26,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: node --test scripts/sw-smoke.test.mjs
+          node-version: 20
+      - name: Run service-worker regression tests
+        run: node --test scripts/sw-smoke.test.mjs
+      - name: Verify landing page metadata and accessibility stylesheet
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('index.html','utf8'); const css=fs.readFileSync('design-refresh.css','utf8'); for (const [label,ok] of [['description',/name=\"description\"/.test(html)],['semantic heading',/<h1\\b/.test(html)],['accessibility stylesheet',/design-refresh\\.css/.test(html)],['focus-visible',/:focus-visible/.test(css)],['reduced motion',/prefers-reduced-motion/.test(css)]]) { console.log(label + ': ' + (ok?'OK':'MISSING')); if(!ok) process.exitCode=1; }"
