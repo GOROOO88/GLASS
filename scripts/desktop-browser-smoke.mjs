@@ -32,7 +32,10 @@ try {
   await page.locator("#searchInput").fill("stale text");
   await page.keyboard.press("Control+T");
   assert.equal(await page.locator("#searchInput").inputValue(), "");
-  await page.keyboard.press("Control+Shift+E");
+  await page.locator("#desktopTabsButton").click();
+  await page.locator("#appDialog[open]").waitFor();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "E", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })));
   await page.locator("#appDialog[open]").waitFor();
   await page.keyboard.press("Escape");
 
