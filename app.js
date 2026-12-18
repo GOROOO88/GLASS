@@ -138,7 +138,8 @@ document.addEventListener("keydown",event=>{
  if(!modifier||event.altKey)return;
  const key=event.key.toLowerCase();
  if(key==="l"){event.preventDefault();const input=$("#searchInput");input.focus();input.select()}
- if(key==="t"){event.preventDefault();if(event.shiftKey)listPanel("tabs");else{const input=$("#searchInput");input.value="";input.focus()}}
+ if(key==="t"&&!event.shiftKey){event.preventDefault();const input=$("#searchInput");input.value="";input.focus()}
+ if(key==="e"&&event.shiftKey){event.preventDefault();listPanel("tabs")}
 });
 $("#spaceButton").addEventListener("click",spacesPanel);
 $("#manageSpaces").addEventListener("click",spacesPanel);
