@@ -46,6 +46,11 @@ try {
   assert.equal(opened?.url, "https://example.com/");
   assert.equal(opened?.target, "_blank");
   assert.equal(await page.evaluate(() => window.__glassOpenerCleared), true);
+  await page.locator("#desktopTabsButton").click();
+  await page.locator("[data-open]").first().click();
+  const reopened = await page.evaluate(() => window.__glassOpened[1] || null);
+  assert.equal(reopened?.url, "https://example.com/");
+  assert.equal(await page.evaluate(() => window.__glassOpenerCleared), true);
 
   // Tablet and phone breakpoints retain the compact dock without horizontal overflow.
   await page.setViewportSize({ width: 768, height: 900 });
