@@ -10,7 +10,10 @@ GLASS is a personal, mobile-first browser experience with a Liquid Glass-inspire
 - Accent presets and adjustable glass opacity, blur, and radius
 - Shortcut creation and speech-recognition hook
 - Installable PWA shell with a versioned offline cache and reduced-motion support
-- Desktop tab strip mirrors saved tabs and supports open, close, and restore actions\n- Recently closed tabs can be restored with `Ctrl/Cmd + Shift + T`; `Ctrl/Cmd + 1…9` opens saved tabs\n- Private mode keeps GLASS tab metadata in memory only and clears it when the mode exits\n- Desktop searches open in separate browser tabs; the GLASS workspace stays available for tab groups, bookmarks, and history
+- Desktop tab strip mirrors saved tabs and supports open, close, and restore actions
+- Recently closed tabs can be restored with `Ctrl/Cmd + Shift + T`; `Ctrl/Cmd + 1…9` opens saved tabs
+- Private mode keeps GLASS tab metadata in memory only and clears it when the mode exits
+- Desktop searches open in separate browser tabs; the GLASS workspace stays available for tab groups, bookmarks, and history
 
 ## Next implementation stages
 1. Match the supplied home-screen and theme-settings references precisely.
