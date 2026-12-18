@@ -7,7 +7,8 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
 - Real web-page rendering inside the desktop app.
 - Multiple independent WebView2 tabs, including pop-up links routed into new tabs and session restore after restart.
 - Address/search bar, back, forward, reload, keyboard shortcuts.
-- Local bookmarks, browsing history and recently closed tabs stored under %LOCALAPPDATA%\GLASS.
+- Local bookmarks, browsing history, recently closed tabs and session restore stored under %LOCALAPPDATA%\GLASS.
+- A native downloads manager with progress, saved download history, collision-safe filenames and quick open-file / open-folder actions. Files are stored under %LOCALAPPDATA%\GLASS\Downloads.
 - A redesigned GLASS workspace with a persistent navigation rail, tab strip, address controls, favorites bar and a slide-out settings drawer.
 - User settings persisted locally: Midnight / Obsidian / Frost themes, five accent colors, comfortable / compact density, optional sidebar and favorites bar, and startup session restore.
 - Configurable default search provider: DuckDuckGo, Google, Bing or Brave Search. The new-tab search and address-bar search use the selected provider.
@@ -20,6 +21,8 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
 - Ctrl+T: open a new tab.
 - Ctrl+W: close the current tab.
 - Ctrl+R: reload.
+- Ctrl+J: open downloads.
+- Ctrl+,: open GLASS settings.
 - Ctrl+Shift+T: restore the most recently closed tab.
 - Ctrl+Tab / Ctrl+Shift+Tab: cycle tabs.
 - Ctrl+1…9: select a tab.
@@ -37,4 +40,4 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
     dotnet build GLASS-Windows/GLASS.Windows.csproj -c Release
     dotnet publish GLASS-Windows/GLASS.Windows.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
 
-The browser profile, cookies, history and bookmarks stay on the local PC. This MVP does not sync browser data to the cloud. Private profiles, download management, permission UI, password management, extensions and sync are not claimed as implemented yet.
+The browser profile, cookies, history and bookmarks stay on the local PC. This MVP does not sync browser data to the cloud. Private profiles, per-site permission UI, password management, extensions and cloud sync are not claimed as implemented yet.
