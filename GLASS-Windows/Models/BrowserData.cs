@@ -9,6 +9,7 @@ public sealed class BrowserData
     public List<BrowserBookmark> Bookmarks { get; set; } = [];
     public List<BrowserClosedTab> RecentlyClosed { get; set; } = [];
     public List<BrowserSessionTab> OpenTabs { get; set; } = [];
+    public BrowserPreferences Preferences { get; set; } = new();
 
     public static BrowserData Load(string path)
     {
@@ -20,6 +21,7 @@ public sealed class BrowserData
             data.Bookmarks ??= [];
             data.RecentlyClosed ??= [];
             data.OpenTabs ??= [];
+            data.Preferences ??= new BrowserPreferences();
             return data;
         }
         catch
@@ -33,6 +35,16 @@ public sealed class BrowserData
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
     }
+}
+
+public sealed class BrowserPreferences
+{
+    public string Theme { get; set; } = "Midnight";
+    public string Accent { get; set; } = "Violet";
+    public string Density { get; set; } = "Comfortable";
+    public bool ShowSidebar { get; set; } = true;
+    public bool ShowBookmarksBar { get; set; } = true;
+    public bool RestoreSession { get; set; } = true;
 }
 
 public sealed record BrowserHistoryEntry(string Title, string Url, DateTimeOffset VisitedAt);
