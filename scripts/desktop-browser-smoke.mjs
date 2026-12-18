@@ -62,7 +62,7 @@ try {
   assert.equal(await page.locator(".desktop-tab-entry").count(), 1);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("glass-recent-closed") || "[]").length), 0);
   await page.keyboard.press("Control+1");
-  const shortcutOpen = await page.evaluate(() => window.__glassOpened[2] || null);
+  const shortcutOpen = await page.evaluate(() => window.__glassOpened[3] || null);
   assert.equal(shortcutOpen?.url, "https://example.com/");
 
   // Private mode keeps its tab list in memory and clears it when the mode exits.
