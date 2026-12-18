@@ -64,7 +64,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type TabControl}">
                         <Border Background="{TemplateBinding Background}">
-                            <TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local" /></ScrollViewer>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
