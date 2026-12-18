@@ -1,0 +1,385 @@
+using GLASS.Windows.Models;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace GLASS.Windows;
+
+public partial class MainWindow : Window
+{
+    private const string NewTabHtml = """
+        <!doctype html>
+        <html lang="ru">
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Новая вкладка · GLASS</title>
+        <style>
+          *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;
+          background:radial-gradient(ellipse at 50% 25%,#241c3d 0,#11101a 42%,#090a12 100%);
+          color:#eee8fb;font:15px Segoe UI,Arial,sans-serif}
+          main{width:min(680px,90vw);text-align:center;padding:40px 20px}
+          .mark{font-size:42px;color:#b69cff;text-shadow:0 0 30px #a78bfa55}
+          .eyebrow{margin-top:22px;color:#a78bfa;font:10px Consolas,monospace;letter-spacing:.24em}
+          h1{font-size:42px;letter-spacing:-.06em;margin:10px 0}
+          p{color:#9992aa;font-size:13px;margin:0 0 28px}
+          form{display:flex;gap:8px;padding:7px;border:1px solid #55456f;border-radius:16px;
+          background:#171522;box-shadow:0 18px 60px #0005}
+          input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#eee8fb;
+          padding:12px 14px;font:14px Segoe UI,Arial,sans-serif}
+          button{border:0;border-radius:10px;padding:0 18px;background:#a78bfa;color:#171225;
+          font-weight:700;cursor:pointer}
+          small{display:block;margin-top:18px;color:#777184;font:9px Consolas,monospace}
+        </style>
+        <main>
+          <div class="mark">◈</div><div class="eyebrow">YOUR SPACE / YOUR WEB</div>
+          <h1>GLASS</h1><p>Введите адрес или найдите что-нибудь в сети.</p>
+          <form id="search"><input id="query" autofocus autocomplete="off" placeholder="Поиск или адрес сайта"><button>Открыть</button></form>
+          <small>ЛОКАЛЬНЫЙ ПРОФИЛЬ · WEBVIEW2</small>
+        </main>
+        <script>
+          document.getElementById('search').addEventListener('submit',event=>{
+            event.preventDefault();
+            const value=document.getElementById('query').value.trim();
+            if(value)location.href='https://duckduckgo.com/?q='+encodeURIComponent(value);
+          });
+        </script>
+        </html>
+        """;
+
+    private readonly string _appFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GLASS");
+    private CoreWebView2Environment? _environment;
+    private BrowserData _data = new();
+    private string DataPath => Path.Combine(_appFolder, "browser-data.json");
+
+    public MainWindow() => InitializeComponent();
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(_appFolder);
+            _data = BrowserData.Load(DataPath);
+            var userDataFolder = Path.Combine(_appFolder, "WebView2");
+            _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+            await AddTabAsync();
+            StatusText.Text = "Профиль готов · данные хранятся локально";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "WebView2 не запустился: " + ex.Message;
+            MessageBox.Show(
+                "Не удалось запустить движок WebView2. Установите Microsoft Edge WebView2 Runtime и перезапустите GLASS.\n\n" + ex.Message,
+                "GLASS · Ошибка запуска", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task<WebView2?> AddTabAsync(string? address = null)
+    {
+        if (_environment is null) return null;
+
+        var view = new WebView2();
+        var tab = new TabItem();
+        var title = new TextBlock
+        {
+            Text = "Новая вкладка",
+            Width = 128,
+            TextTrimming = System.Windows.TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var close = new Button
+        {
+            Content = "×",
+            Tag = tab,
+            Padding = new Thickness(5, 1, 5, 2),
+            Margin = new Thickness(8, 0, 0, 0),
+            FontSize = 12,
+            Background = System.Windows.Media.Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            ToolTip = "Закрыть вкладку"
+        };
+        close.Click += (_, _) => CloseTab(tab);
+
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(title);
+        header.Children.Add(close);
+        tab.Header = header;
+        tab.Content = view;
+        tab.Tag = new TabEntry(view, title);
+
+        BrowserTabs.Items.Add(tab);
+        BrowserTabs.SelectedItem = tab;
+
+        await view.EnsureCoreWebView2Async(_environment);
+        var core = view.CoreWebView2;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.AreDefaultContextMenusEnabled = true;
+        core.Settings.IsZoomControlEnabled = true;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = true;
+
+        core.NavigationStarting += (_, args) =>
+        {
+            if (!IsAllowedUrl(args.Uri))
+            {
+                args.Cancel = true;
+                StatusText.Text = "Заблокирован неподдерживаемый протокол";
+            }
+            else if (BrowserTabs.SelectedItem == tab)
+            {
+                AddressBox.Text = args.Uri;
+                StatusText.Text = "Загрузка…";
+            }
+        };
+
+        core.NavigationCompleted += (_, args) =>
+        {
+            if (BrowserTabs.SelectedItem == tab)
+            {
+                AddressBox.Text = core.Source?.ToString() ?? "";
+                UpdateNavigationButtons(view);
+                StatusText.Text = args.IsSuccess ? "Готово" : "Страница не загрузилась";
+            }
+
+            if (args.IsSuccess)
+                RecordHistory(core.Source?.ToString(), core.DocumentTitle);
+        };
+
+        core.DocumentTitleChanged += (_, _) =>
+        {
+            var name = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Новая вкладка" : core.DocumentTitle;
+            title.Text = name;
+            if (BrowserTabs.SelectedItem == tab) Title = name + " · GLASS";
+        };
+
+        core.NewWindowRequested += async (_, args) =>
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                var newView = await AddTabAsync(args.Uri);
+                if (newView?.CoreWebView2 is { } newCore)
+                    args.NewWindow = newCore;
+                else
+                    args.Handled = true;
+            }
+            catch
+            {
+                args.Handled = true;
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
+
+        core.ProcessFailed += (_, _) =>
+        {
+            if (BrowserTabs.SelectedItem == tab)
+                StatusText.Text = "Вкладка перезапущена после сбоя процесса";
+        };
+
+        if (string.IsNullOrWhiteSpace(address))
+            core.NavigateToString(NewTabHtml);
+        else
+            Navigate(view, address);
+
+        return view;
+    }
+
+    private static bool IsAllowedUrl(string? value)
+    {
+        if (string.Equals(value, "about:blank", StringComparison.OrdinalIgnoreCase)) return true;
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    private static string NormalizeAddress(string input)
+    {
+        var value = input.Trim();
+        if (string.IsNullOrWhiteSpace(value)) return "https://duckduckgo.com/";
+
+        if (Uri.TryCreate(value, UriKind.Absolute, out var direct)
+            && (direct.Scheme == Uri.UriSchemeHttp || direct.Scheme == Uri.UriSchemeHttps))
+            return direct.AbsoluteUri;
+
+        if (value.Contains(' ') || !value.Contains('.'))
+            return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(value);
+
+        if (Uri.TryCreate("https://" + value, UriKind.Absolute, out var withScheme))
+            return withScheme.AbsoluteUri;
+
+        return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(value);
+    }
+
+    private static void Navigate(WebView2 view, string address)
+    {
+        if (view.CoreWebView2 is null) return;
+        view.CoreWebView2.Navigate(NormalizeAddress(address));
+    }
+
+    private TabEntry? ActiveTab => (BrowserTabs.SelectedItem as TabItem)?.Tag as TabEntry;
+    private WebView2? ActiveView => ActiveTab?.View;
+
+    private void BrowserTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ActiveTab is not { } tab) return;
+        AddressBox.Text = tab.View.Source?.ToString() ?? "";
+        Title = tab.View.CoreWebView2?.DocumentTitle is { Length: > 0 } title ? title + " · GLASS" : "GLASS";
+        UpdateNavigationButtons(tab.View);
+    }
+
+    private void UpdateNavigationButtons(WebView2 view)
+    {
+        var core = view.CoreWebView2;
+        BackButton.IsEnabled = core?.CanGoBack == true;
+        ForwardButton.IsEnabled = core?.CanGoForward == true;
+    }
+
+    private void BackButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveView?.CoreWebView2?.CanGoBack == true) ActiveView.CoreWebView2.GoBack();
+    }
+
+    private void ForwardButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveView?.CoreWebView2?.CanGoForward == true) ActiveView.CoreWebView2.GoForward();
+    }
+
+    private void ReloadButton_Click(object sender, RoutedEventArgs e) => ActiveView?.CoreWebView2?.Reload();
+    private void GoButton_Click(object sender, RoutedEventArgs e) => NavigateActiveAddress();
+
+    private void AddressBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        NavigateActiveAddress();
+        e.Handled = true;
+    }
+
+    private void NavigateActiveAddress()
+    {
+        if (ActiveView is { } view) Navigate(view, AddressBox.Text);
+    }
+
+    private async void NewTabButton_Click(object sender, RoutedEventArgs e) => await AddTabAsync();
+
+    private async void CloseTab(TabItem tab)
+    {
+        if (BrowserTabs.Items.Count <= 1)
+            await AddTabAsync();
+
+        BrowserTabs.Items.Remove(tab);
+        if (ActiveView is { } active) UpdateNavigationButtons(active);
+    }
+
+    private void BookmarkButton_Click(object sender, RoutedEventArgs e)
+    {
+        var view = ActiveView;
+        var url = view?.Source?.ToString();
+        if (!IsAllowedUrl(url) || url == "about:blank") return;
+
+        var title = view?.CoreWebView2?.DocumentTitle;
+        _data.Bookmarks.RemoveAll(item => item.Url == url);
+        _data.Bookmarks.Insert(0, new BrowserBookmark(
+            string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
+        SaveData();
+        StatusText.Text = "Добавлено в закладки";
+    }
+
+    private void MoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu();
+        var bookmarks = new MenuItem { Header = "Закладки" };
+        if (_data.Bookmarks.Count == 0)
+            bookmarks.Items.Add(new MenuItem { Header = "Пока пусто", IsEnabled = false });
+        foreach (var item in _data.Bookmarks.Take(15))
+        {
+            var entry = new MenuItem { Header = item.Title, ToolTip = item.Url, Tag = item.Url };
+            entry.Click += (_, _) => OpenBookmark(item.Url);
+            bookmarks.Items.Add(entry);
+        }
+
+        var history = new MenuMenuItem { Header = "Недавняя история" };
+        if (_data.History.Count == 0)
+            history.Items.Add(new MenuItem { Header = "Пока пусто", IsEnabled = false });
+        foreach (var item in _data.History.Take(15))
+        {
+            var entry = new MenuItem { Header = item.Title, ToolTip = item.Url, Tag = item.Url };
+            entry.Click += (_, _) => OpenBookmark(item.Url);
+            history.Items.Add(entry);
+        }
+
+        menu.Items.Add(bookmarks);
+        menu.Items.Add(history);
+        menu.PlacementTarget = (Button)sender;
+        menu.IsOpen = true;
+    }
+
+    private void OpenBookmark(string url)
+    {
+        if (ActiveView is { } view) Navigate(view, url);
+        else _ = AddTabAsync(url);
+    }
+
+    private void RecordHistory(string? url, string? title)
+    {
+        if (!IsAllowedUrl(url) || url == "about:blank") return;
+        _data.History.Insert(0, new BrowserHistoryEntry(
+            string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
+        if (_data.History.Count > 500) _data.History.RemoveRange(500, _data.History.Count - 500);
+        SaveData();
+    }
+
+    private void SaveData()
+    {
+        try { _data.Save(DataPath); }
+        catch (Exception ex) { StatusText.Text = "Не удалось сохранить профиль: " + ex.Message; }
+    }
+
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+
+        switch (e.Key)
+        {
+            case Key.L:
+                AddressBox.Focus();
+                AddressBox.SelectAll();
+                e.Handled = true;
+                break;
+            case Key.T:
+                _ = AddTabAsync();
+                e.Handled = true;
+                break;
+            case Key.W:
+                if (BrowserTabs.SelectedItem is TabItem tab) CloseTab(tab);
+                e.Handled = true;
+                break;
+            case Key.R:
+                ActiveView?.CoreWebView2?.Reload();
+                e.Handled = true;
+                break;
+            case Key.Tab:
+                if (BrowserTabs.Items.Count > 1)
+                    BrowserTabs.SelectedIndex = (BrowserTabs.SelectedIndex + 1) % BrowserTabs.Items.Count;
+                e.Handled = true;
+                break;
+        }
+
+        if (e.Handled) return;
+        var number = e.Key switch
+        {
+            Key.D1 => 0, Key.D2 => 1, Key.D3 => 2, Key.D4 => 3, Key.D5 => 4,
+            Key.D6 => 5, Key.D7 => 6, Key.D8 => 7, Key.D9 => 8, _ => -1
+        };
+        if (number >= 0 && number < BrowserTabs.Items.Count)
+        {
+            BrowserTabs.SelectedIndex = number;
+            e.Handled = true;
+        }
+    }
+}
+
+internal sealed record TabEntry(WebView2 View, TextBlock Title);
