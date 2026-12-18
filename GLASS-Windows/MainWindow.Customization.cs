@@ -205,7 +205,7 @@ public partial class MainWindow
                 StartedAt = DateTimeOffset.UtcNow,
                 Status = "Загружается",
                 BytesReceived = operation.BytesReceived,
-                TotalBytes = operation.TotalBytesToReceive
+                TotalBytes = ToLong(operation.TotalBytesToReceive)
             };
             _data.Downloads.Insert(0, entry);
             _downloadItems.Insert(0, entry);
@@ -215,13 +215,13 @@ public partial class MainWindow
             operation.BytesReceivedChanged += (_, _) => Dispatcher.Invoke(() =>
             {
                 entry.BytesReceived = operation.BytesReceived;
-                entry.TotalBytes = operation.TotalBytesToReceive;
+                entry.TotalBytes = ToLong(operation.TotalBytesToReceive);
             });
 
             operation.StateChanged += (_, _) => Dispatcher.Invoke(() =>
             {
                 entry.BytesReceived = operation.BytesReceived;
-                entry.TotalBytes = operation.TotalBytesToReceive;
+                entry.TotalBytes = ToLong(operation.TotalBytesToReceive);
                 entry.Status = operation.State switch
                 {
                     CoreWebView2DownloadState.Completed => "Завершено",
@@ -238,6 +238,9 @@ public partial class MainWindow
             StatusText.Text = "Не удалось начать загрузку: " + ex.Message;
         }
     }
+
+    private static long ToLong(ulong? value)
+        => value.HasValue ? (long)Math.Min(value.Value, (ulong)long.MaxValue) : 0;
 
     private static string CreateUniqueDownloadPath(string folder, string fileName)
     {
