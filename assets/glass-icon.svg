@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="glass" x1="74" y1="68" x2="428" y2="452" gradientUnits="userSpaceOnUse"><stop stop-color="#bba7ff"/><stop offset=".48" stop-color="#8769ed"/><stop offset="1" stop-color="#5a47b9"/></linearGradient>
+ <linearGradient id="shine" x1="166" y1="118" x2="364" y2="396" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#a8f4e0" stop-opacity=".15"/></linearGradient>
+ <radialGradient id="bg" cx="0" cy="0" r="1" gradientTransform="matrix(0 410 -410 0 256 38)" gradientUnits="userSpaceOnUse"><stop stop-color="#292044"/><stop offset="1" stop-color="#090a12"/></radialGradient>
+ <filter id="glow" x="48" y="48" width="416" height="416" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="150" fill="none" stroke="#9d84ff" stroke-opacity=".22" stroke-width="46" filter="url(#glow)"/>
+<circle cx="256" cy="256" r="143" fill="none" stroke="url(#glass)" stroke-width="34"/>
+<path d="M354 190c-22-42-61-66-108-66-73 0-129 57-129 132s56 132 129 132c54 0 96-29 116-76" fill="none" stroke="url(#shine)" stroke-linecap="round" stroke-width="27"/>
+<path d="M267 258h94" stroke="#b7a5ff" stroke-linecap="round" stroke-width="28"/>
+<circle cx="361" cy="258" r="14" fill="#91e6d0"/>
+</svg>
