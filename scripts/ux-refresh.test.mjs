@@ -45,6 +45,7 @@ test('desktop searches open external sites in a separate browser tab', () => {
 test('refresh stylesheet preserves keyboard and reduced-motion support', () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /prefers-reduced-transparency:\s*reduce/);
 });
 
 test('tab host labels tolerate malformed saved URLs', () => {
