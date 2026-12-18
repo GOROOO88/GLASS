@@ -70,7 +70,7 @@ public partial class MainWindow : Window
             _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
             var savedTabs = _data.Preferences.RestoreSession
                 ? _data.OpenTabs.Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank").Take(20).ToList()
-                : [];
+                : new List<BrowserSessionTab>();
             _restoringSession = true;
             try
             {
