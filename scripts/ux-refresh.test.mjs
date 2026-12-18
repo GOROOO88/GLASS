@@ -33,6 +33,8 @@ test('desktop browser shell exposes navigation, address bar and tab controls', (
 test('desktop searches open external sites in a separate browser tab', () => {
   assert.match(app, /window\.open\(url,"_blank"\)/);
   assert.match(app, /window\.matchMedia\("\(min-width: 1000px\)"\)/);
+  assert.match(app, /key==="l"/);
+  assert.match(app, /key==="t"/);
   assert.match(app, /\$\("#desktopTabsButton"\)\.addEventListener\("click",\(\)=>listPanel\("tabs"\)\)/);
 });
 
