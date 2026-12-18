@@ -303,5 +303,5 @@ function search(q){
     const tabs=readList("glass-tabs");
     tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));
   }
-  if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)window.location.assign(url)}else window.location.assign(url);
+  if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank");if(opened)opened.opener=null;else window.location.assign(url)}else window.location.assign(url);
 }
