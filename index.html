@@ -60,6 +60,6 @@ byId("desktopHomeButton")?.addEventListener("click",()=>window.scrollTo({top:0,b
 byId("desktopNewTabButton")?.addEventListener("click",()=>{const input=byId("searchInput");input.value="";input.focus()});
 byId("refreshButton")?.addEventListener("click",()=>window.location.reload());
 const syncCounts=()=>{let count=0;try{const value=JSON.parse(localStorage.getItem("glass-tabs")||"[]");count=Array.isArray(value)?value.length:0}catch{}["desktopTabCount","desktopTabCountTop"].forEach(id=>{if(byId(id))byId(id).textContent=String(count)})};
-syncCounts();window.addEventListener("storage",syncCounts);document.addEventListener("click",event=>{if(event.target.closest("[data-open],[data-close],[data-remove],[data-save]"))setTimeout(syncCounts,0)});
+syncCounts();window.addEventListener("storage",syncCounts);document.addEventListener("click",()=>setTimeout(syncCounts,0));byId("searchForm")?.addEventListener("submit",()=>setTimeout(syncCounts,0));
 })();
 </script></body></html>
