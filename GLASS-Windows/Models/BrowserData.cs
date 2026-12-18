@@ -1,0 +1,31 @@
+using System.Text.Json;
+
+namespace GLASS.Windows.Models;
+
+public sealed class BrowserData
+{
+    public List<BrowserHistoryEntry> History { get; set; } = [];
+    public List<BrowserBookmark> Bookmarks { get; set; } = [];
+
+    public static BrowserData Load(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return new BrowserData();
+            return JsonSerializer.Deserialize<BrowserData>(File.ReadAllText(path)) ?? new BrowserData();
+        }
+        catch
+        {
+            return new BrowserData();
+        }
+    }
+
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
+}
+
+public sealed record BrowserHistoryEntry(string Title, string Url, DateTimeOffset VisitedAt);
+public sealed record BrowserBookmark(string Title, string Url, DateTimeOffset SavedAt);
