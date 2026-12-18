@@ -32,7 +32,7 @@ try {
   await page.locator("#searchInput").fill("stale text");
   await page.keyboard.press("Control+T");
   assert.equal(await page.locator("#searchInput").inputValue(), "");
-  await page.keyboard.press("Control+Shift+T");
+  await page.keyboard.press("Control+Shift+E");
   await page.locator("#appDialog[open]").waitFor();
   await page.keyboard.press("Escape");
 
