@@ -107,5 +107,5 @@ test("activation removes only old GLASS shell caches", async () => {
   let activation;
   worker.listeners.activate({ waitUntil(value) { activation = value; } });
   await activation;
-  assert.deepEqual(worker.deleted, ["glass-shell-v3", "glass-shell-v4"]);
+  assert.deepEqual(worker.deleted, ["glass-shell-v3", "glass-shell-v4", "glass-shell-desktop-v5"]);
 });
