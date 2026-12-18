@@ -15,7 +15,12 @@ public sealed class BrowserData
         try
         {
             if (!File.Exists(path)) return new BrowserData();
-            return JsonSerializer.Deserialize<BrowserData>(File.ReadAllText(path)) ?? new BrowserData();
+            var data = JsonSerializer.Deserialize<BrowserData>(File.ReadAllText(path)) ?? new BrowserData();
+            data.History ??= [];
+            data.Bookmarks ??= [];
+            data.RecentlyClosed ??= [];
+            data.OpenTabs ??= [];
+            return data;
         }
         catch
         {
