@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const pageErrors = [];
+
+page.on("pageerror", error => pageErrors.push(error.message));
+await page.addInitScript(() => {
+  window.__glassOpened = [];
+  window.open = (url, target) => {
+    window.__glassOpened.push({ url: String(url), target });
+    return { set opener(value) { window.__glassOpenerCleared = value === null; } };
+  };
+});
+
+try {
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+  await page.locator("#searchInput").waitFor();
+
+  // Desktop layout: persistent rail, tab strip, and address toolbar.
+  assert.equal(await page.locator(".desktop-rail").isVisible(), true, "desktop rail visible");
+  assert.equal(await page.locator(".desktop-tab-strip").isVisible(), true, "desktop tabs visible");
+  assert.equal(await page.locator("#searchInput").isVisible(), true, "desktop address field visible");
+  assert.equal(await page.locator(".mobile-dock").isVisible(), false, "mobile dock hidden on desktop");
+  let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 1, `desktop horizontal overflow: ${overflow}px`);
+
+  // Keyboard navigation.
+  await page.keyboard.press("Control+L");
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "searchInput");
+  await page.locator("#searchInput").fill("stale text");
+  await page.keyboard.press("Control+T");
+  assert.equal(await page.locator("#searchInput").inputValue(), "");
+  await page.keyboard.press("Control+Shift+T");
+  await page.locator("#appDialog[open]").waitFor();
+  await page.keyboard.press("Escape");
+
+  // A desktop search opens a separate host-browser tab and clears opener access.
+  await page.locator("#searchInput").fill("https://example.com");
+  await page.locator("#searchForm button[type=submit]").click();
+  const opened = await page.evaluate(() => window.__glassOpened[0] || null);
+  assert.equal(opened?.url, "https://example.com/");
+  assert.equal(opened?.target, "_blank");
+  assert.equal(await page.evaluate(() => window.__glassOpenerCleared), true);
+
+  // Tablet and phone breakpoints retain the compact dock without horizontal overflow.
+  await page.setViewportSize({ width: 768, height: 900 });
+  assert.equal(await page.locator(".desktop-rail").isVisible(), false, "tablet rail hidden");
+  assert.equal(await page.locator(".mobile-dock").isVisible(), true, "tablet dock visible");
+  overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 1, `tablet horizontal overflow: ${overflow}px`);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator(".desktop-rail").isVisible(), false, "phone rail hidden");
+  assert.equal(await page.locator(".mobile-dock").isVisible(), true, "phone dock visible");
+  const columns = await page.locator(".home-tab-groups").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  assert.equal(columns, 1, "phone workspace cards stack in one column");
+  overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 1, `phone horizontal overflow: ${overflow}px`);
+
+  assert.deepEqual(pageErrors, [], "no uncaught page errors");
+  console.log("GLASS desktop, tablet, phone, keyboard, and external-tab checks passed.");
+} finally {
+  await browser.close();
+}
