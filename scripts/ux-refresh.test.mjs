@@ -1,9 +1,11 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const css = await readFile(new URL('../design-refresh.css', import.meta.url), 'utf8');
+const app = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
 test('GLASS landing metadata is descriptive and branded', () => {
   const description = html.match(/<meta name="description" content="([^"]+)"/i)?.[1] ?? '';
@@ -23,4 +25,18 @@ test('refresh stylesheet preserves keyboard and reduced-motion support', () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /\.sr-only/);
+});
+
+test('tab host labels tolerate malformed saved URLs', () => {
+  const declaration = app.match(/function safeHostLabel\(value\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(declaration, 'safeHostLabel should be defined');
+  const safeHostLabel = vm.runInNewContext('(' + declaration + ')', { URL });
+  assert.equal(safeHostLabel('https://www.example.com/path'), 'E');
+  assert.equal(safeHostLabel('not a url'), '?');
+});
+
+test('history and saved pages expose safe open actions', () => {
+  assert.match(app, /data-open-url/);
+  assert.match(app, /function safeHttpUrl\(value\)/);
+  assert.match(app, /data-save=/);
 });
