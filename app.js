@@ -3,6 +3,7 @@ const dialog=$("#appDialog"),content=$("#dialogContent");
 const themes={Violet:["#a94bff","169,75,255"],Ocean:["#32aaff","50,170,255"],Emerald:["#28c987","40,201,135"],Rose:["#f044c7","240,68,199"]};
 const defaults={theme:"Violet",opacity:7.5,blur:24,radius:24};
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+function readList(key){const value=read(key,[]);return Array.isArray(value)?value.filter(item=>item&&typeof item==="object"):[]}
 const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 let appearance={...defaults,...read("glass-appearance",{})};
 const defaultSpaces=[{name:"Personal",icon:"◈",color:"#a78bfa"},{name:"Gaming",icon:"⌁",color:"#a47cff"},{name:"Work",icon:"▤",color:"#68a9d8"},{name:"Shopping",icon:"◇",color:"#e2a0b8"}];
@@ -24,6 +25,45 @@ function applyAppearance(patch={}){
 applyAppearance();
 function show(html){content.innerHTML=html;if(!dialog.open)dialog.showModal()}
 function close(){if(dialog.open)dialog.close()}
+function safeHttpUrl(value){
+ try{const url=new URL(String(value));return url.protocol==="http:"||url.protocol==="https:"?url.href:""}catch{return""}
+}
+function safeHostLabel(value){
+ const url=safeHttpUrl(value);if(!url)return "?";
+ try{return new URL(url).hostname.replace(/^www\./,"").slice(0,1).toUpperCase()||"?"}catch{return "?"}
+}
+const recentClosedKey="glass-recent-closed";
+function renderDesktopTabs(){
+ const root=$("#desktopTabItems");if(!root)return;
+ const items=glassPrivateMode?glassPrivateTabs:readList("glass-tabs");
+ root.innerHTML=items.slice(0,12).map(t=>'<div class="desktop-tab-entry"><button type="button" class="desktop-tab-open" data-desktop-open="'+safe(t.id)+'" title="'+safe(t.title||t.url||"Новая вкладка")+'"><span class="desktop-tab-favicon">'+safeHostLabel(t.url)+'</span><span class="desktop-tab-title">'+safe(t.title||t.url||"Новая вкладка")+'</span></button><button type="button" class="desktop-tab-close" data-desktop-close="'+safe(t.id)+'" aria-label="Закрыть вкладку">×</button></div>').join("");
+ const count=String(items.length);
+ ["desktopTabCount","desktopTabCountTop"].forEach(id=>{const el=$("#"+id);if(el)el.textContent=count});
+}
+function renderRecent(){
+ const root=$("#recentList");if(!root)return;
+ const items=readList(recentClosedKey).slice(0,4);
+ if(!items.length){root.innerHTML='<span class="empty-symbol">◷</span><span>Недавно закрытые вкладки появятся здесь.</span>';return}
+ root.innerHTML=items.map((item,index)=>'<div class="recent-item"><span class="recent-item-icon">'+safeHostLabel(item.url)+'</span><span class="recent-item-copy"><strong>'+safe(item.title||item.url)+'</strong><small>'+safe(item.url)+'</small></span><button type="button" data-reopen-recent="'+index+'" aria-label="Восстановить вкладку">↗</button></div>').join("");
+}
+function rememberClosed(tab){
+ if(!tab||!safeHttpUrl(tab.url))return;
+ const items=readList(recentClosedKey);
+ items.unshift({...tab,closedAt:Date.now()});
+ write(recentClosedKey,items.slice(0,20));
+ renderRecent();
+}
+function restoreClosedTab(index=0){
+ const items=readList(recentClosedKey),item=items[index];if(!item)return;
+ const url=safeHttpUrl(item.url);if(!url)return;
+ if(glassPrivateMode){glassPrivateTabs.unshift({id:"p"+Date.now(),title:item.title||new URL(url).hostname,url});renderDesktopTabs();openStoredUrl(url);return}
+ const tabs=readList("glass-tabs");
+ tabs.unshift({id:"t"+Date.now(),title:item.title||new URL(url).hostname,url,space:activeSpace,created:Date.now()});
+ write("glass-tabs",tabs.slice(0,100));
+ items.splice(index,1);write(recentClosedKey,items);
+ renderDesktopTabs();renderRecent();openStoredUrl(url);
+}
+function openStoredUrl(value){const url=safeHttpUrl(value);if(!url)return;if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank");if(opened)opened.opener=null;else window.location.assign(url)}else window.location.assign(url)}
 $("#closeDialog").addEventListener("click",close);
 dialog.addEventListener("click",e=>{if(e.target===dialog)close()});
 function panelHead(kicker,title,copy=""){return '<p class="eyebrow">'+kicker+'</p><h2 class="dialog-title">'+title+'</h2>'+(copy?'<p class="dialog-copy">'+copy+'</p>':"")}
@@ -44,14 +84,14 @@ function spaceEditor(index=-1){
   const name=$("#spaceName").value.trim(),icon=$("#spaceIcon").value.trim()||"◈",color=$("#spaceColor").value;
   if(!name)return;
   if(spaces.some((x,i)=>i!==index&&x.name.toLowerCase()===name.toLowerCase())){const input=$("#spaceName");input.setCustomValidity("A space with this name already exists.");input.reportValidity();return}
-  if(editing){const old=spaces[index].name;spaces[index]={name,icon,color};if(activeSpace===old){activeSpace=name;localStorage.setItem("glass-space",name)};const tabs=read("glass-tabs",[]);tabs.forEach(t=>{if(t.space===old)t.space=name});write("glass-tabs",tabs)}
+  if(editing){const old=spaces[index].name;spaces[index]={name,icon,color};if(activeSpace===old){activeSpace=name;localStorage.setItem("glass-space",name)};const tabs=readList("glass-tabs");tabs.forEach(t=>{if(t.space===old)t.space=name});write("glass-tabs",tabs)}
   else spaces.push({name,icon,color});
   persistSpaces();syncSpaceButton();spacesPanel();
  });
  $("#deleteSpace")?.addEventListener("click",()=>{
   const removed=spaces[index].name,target=spaces.find(x=>x.name==="Personal")||spaces[0];
   if(!target||target.name===removed)return;
-  const tabs=read("glass-tabs",[]);tabs.forEach(t=>{if(t.space===removed)t.space=target.name});write("glass-tabs",tabs);
+  const tabs=readList("glass-tabs");tabs.forEach(t=>{if(t.space===removed)t.space=target.name});write("glass-tabs",tabs);
   spaces.splice(index,1);if(activeSpace===removed){activeSpace=target.name;localStorage.setItem("glass-space",activeSpace)}
   persistSpaces();syncSpaceButton();spacesPanel();
  });
@@ -75,29 +115,32 @@ function appearancePanel(){
  [["opacityControl","opacity","opacityValue","%"],["blurControl","blur","blurValue"," px"],["radiusControl","radius","radiusValue"," px"]].forEach(([id,key,out,suffix])=>$("#"+id).addEventListener("input",e=>{const val=Number(e.target.value);applyAppearance({[key]:val});$("#"+out).textContent=val+suffix}));
  $("#doneAppearance").addEventListener("click",close);
 }
-function menuPanel(){show(panelHead("GLASS","Control center","Everything in one place.")+
+function renderMenuPanel(){show(panelHead("GLASS","Control center","Everything in one place.")+
  '<div class="panel-list">'+[
  ["⌗","Tabs","Manage open tabs","tabs"],["◈","Spaces","Switch browsing spaces","spaces"],["◷","History","Recently visited pages","history"],["☆","Saved","Bookmarks and reading list","saved"],["▤","Library","Your browsing collection","library"],["⚙","Settings","Appearance and preferences","settings"]
  ].map(x=>'<button class="panel-row" data-panel="'+x[3]+'"><span class="row-icon">'+x[0]+'</span><span class="row-main"><strong>'+x[1]+'</strong><small>'+x[2]+'</small></span><span class="row-trail">›</span></button>').join("")+'</div>')}
 function listPanel(type){
  if(type==="tabs"){tabsPanel();return}
- const data=read("glass-"+type,[]);
+ const data=readList("glass-"+type);
  const title=type==="history"?"History":type==="saved"?"Saved pages":type==="tabs"?"Tabs":"Library";
  const kicker=type==="history"?"YOUR ACTIVITY":type==="saved"?"BOOKMARKS":type==="tabs"?"BROWSING":"COLLECTION";
- const rows=data.length?data.map((x,i)=>'<div class="panel-row"><span class="row-icon">'+(type==="history"?"◷":"◇")+'</span><span class="row-main"><strong>'+safe(x.title||x.url)+'</strong><small>'+safe(x.url||"")+'</small></span><button class="row-remove" data-remove="'+i+'" aria-label="Remove">×</button></div>').join(""):'<div class="empty-panel"><span>◌</span><strong>Nothing here yet</strong><small>Your '+title.toLowerCase()+' will appear here.</small></div>';
+ const rows=data.length?data.map((x,i)=>{const url=safeHttpUrl(x.url);return '<div class="panel-row"><span class="row-icon">'+(type==="history"?"◷":"◇")+'</span><span class="row-main"><strong>'+safe(x.title||x.url)+'</strong><small>'+safe(x.url||"")+'</small></span><button class="row-remove" data-open-url="'+safe(url)+'" '+(url?"":"disabled")+' aria-label="Open page">↗</button><button class="row-remove" data-remove="'+i+'" aria-label="Remove">×</button></div>'}).join(""):'<div class="empty-panel"><span>◌</span><strong>Nothing here yet</strong><small>Your '+title.toLowerCase()+' will appear here.</small></div>';
  show(panelHead(kicker,title,"A consistent place for your browsing data.")+'<div class="panel-list">'+rows+'</div>'+(data.length?action("Clear all","clearList"):""));
  $("#clearList")?.addEventListener("click",()=>{write("glass-"+type,[]);listPanel(type)});
  content.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{data.splice(Number(b.dataset.remove),1);write("glass-"+type,data);listPanel(type)}));
+ content.querySelectorAll("[data-open-url]").forEach(b=>b.addEventListener("click",()=>openStoredUrl(b.dataset.openUrl)));
 }
-function tabsPanel(filter=""){
- const tabs=read("glass-tabs",[]);
+function renderTabsPanel(filter=""){
+ const tabs=readList("glass-tabs");
+ const saved=readList("glass-saved");
+ const savedUrls=new Set(saved.map(item=>safeHttpUrl(item.url)).filter(Boolean));
  const query=filter.trim().toLowerCase();
  const visible=tabs.filter(t=>(!query||((t.title||"")+" "+(t.url||"")+" "+(t.space||"")).toLowerCase().includes(query)));
  const spaceNames=spaces.map(x=>x.name);
  const cards=spaces.map(spaceItem=>{const space=spaceItem.name;
   const group=visible.filter(t=>t.space===space);
   if(!group.length)return "";
-  return '<section class="tab-group"><div class="tab-group-head"><div><p class="eyebrow">SPACE</p><h3>'+safe(space)+'</h3></div><span class="tab-count">'+group.length+'</span></div><div class="tab-card-list">'+group.map(t=>'<article class="tab-card"><div class="tab-favicon">'+safe((new URL(t.url)).hostname.replace(/^www\./,"").slice(0,1).toUpperCase())+'</div><div class="tab-card-main"><strong>'+safe(t.title||t.url)+'</strong><small>'+safe(t.url)+'</small><select class="tab-move" data-move="'+safe(t.id)+'" aria-label="Move tab to space">'+spaceNames.map(n=>'<option '+(n===t.space?"selected":"")+'>'+n+'</option>').join("")+'</select></div><div class="tab-card-actions"><button class="tab-open" data-open="'+safe(t.id)+'" aria-label="Open tab">↗</button><button class="tab-close" data-close="'+safe(t.id)+'" aria-label="Close tab">×</button></div></article>').join("")+'</div></section>';
+  return '<section class="tab-group"><div class="tab-group-head"><div><p class="eyebrow">SPACE</p><h3>'+safe(space)+'</h3></div><span class="tab-count">'+group.length+'</span></div><div class="tab-card-list">'+group.map(t=>'<article class="tab-card"><div class="tab-favicon">'+safeHostLabel(t.url)+'</div><div class="tab-card-main"><strong>'+safe(t.title||t.url)+'</strong><small>'+safe(t.url)+'</small><select class="tab-move" data-move="'+safe(t.id)+'" aria-label="Move tab to space">'+spaceNames.map(n=>'<option '+(n===t.space?"selected":"")+'>'+n+'</option>').join("")+'</select></div><div class="tab-card-actions"><button class="tab-open" data-save="'+safe(t.id)+'" aria-label="Save bookmark" '+(savedUrls.has(safeHttpUrl(t.url))?"disabled":"") +'>☆</button><button class="tab-open" data-open="'+safe(t.id)+'" aria-label="Open tab">↗</button><button class="tab-close" data-close="'+safe(t.id)+'" aria-label="Close tab">×</button></div></article>').join("")+'</div></section>';
  }).join("");
  show(panelHead("YOUR BROWSING","Tabs",tabs.length+" saved tab entries · grouped by space")+
  '<input class="dialog-input tab-search" id="tabFilter" placeholder="Search tabs and websites…" value="'+safe(filter)+'">'+
@@ -105,15 +148,30 @@ function tabsPanel(filter=""){
  (cards||'<div class="empty-panel"><span>⌗</span><strong>'+(tabs.length?"No matching tabs":"No saved tabs yet")+'</strong><small>Add a website or search from the home screen.</small></div>')+
  (tabs.length?action("Close all tabs","closeAllTabs"):""));
  $("#tabFilter").addEventListener("input",e=>{const pos=e.target.selectionStart;tabsPanel(e.target.value);const el=$("#tabFilter");el.focus();el.setSelectionRange(pos,pos)});
- $("#addTab").addEventListener("click",()=>{const raw=$("#newTabUrl").value.trim();if(!raw)return;const url=normalizeUrl(raw);if(!/^https?:\/\//i.test(url))return;tabs.unshift({id:"t"+Date.now(),title:new URL(url).hostname,url,space:$("#newTabSpace").value,created:Date.now()});write("glass-tabs",tabs);tabsPanel(filter)});
- content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const t=tabs.find(x=>x.id===b.dataset.open);if(t)window.location.assign(t.url)}));
- content.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{write("glass-tabs",tabs.filter(x=>x.id!==b.dataset.close));tabsPanel(filter)}));
+ $("#addTab").addEventListener("click",()=>{const raw=$("#newTabUrl").value.trim();if(!raw)return;const url=normalizeUrl(raw);if(!/^https?:\/\//i.test(url))return;tabs.unshift({id:"t"+Date.now(),title:new URL(url).hostname,url,space:$("#newTabSpace").value,created:Date.now()});write("glass-tabs",tabs);renderDesktopTabs();tabsPanel(filter)});
+ content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const t=tabs.find(x=>x.id===b.dataset.open);if(t)openStoredUrl(t.url)}));
+content.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>{
+  const t=tabs.find(x=>x.id===b.dataset.save),url=safeHttpUrl(t?.url);if(!t||!url)return;
+  const items=readList("glass-saved");
+  if(!items.some(item=>safeHttpUrl(item.url)===url))items.unshift({title:t.title||new URL(url).hostname,url,at:Date.now()});
+  write("glass-saved",items.slice(0,200));b.disabled=true;b.textContent="★";b.setAttribute("aria-label","Saved to bookmarks");
+ }));
+ content.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>{const item=tabs.find(x=>x.id===b.dataset.close);rememberClosed(item);write("glass-tabs",tabs.filter(x=>x.id!==b.dataset.close));renderDesktopTabs();tabsPanel(filter)}));
  content.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("change",()=>{const t=tabs.find(x=>x.id===b.dataset.move);if(t)t.space=b.value;write("glass-tabs",tabs);tabsPanel(filter)}));
- $("#closeAllTabs")?.addEventListener("click",()=>{write("glass-tabs",[]);tabsPanel()});
+ $("#closeAllTabs")?.addEventListener("click",()=>{tabs.forEach(rememberClosed);write("glass-tabs",[]);renderDesktopTabs();tabsPanel()});
 }
 function settingsPanel(){show(panelHead("PREFERENCES","Settings","Tune the browser without leaving its visual system.")+
  '<div class="panel-list"><button class="panel-row" id="settingsAppearance"><span class="row-icon">◐</span><span class="row-main"><strong>Appearance</strong><small>Theme, blur, transparency and shape</small></span><span class="row-trail">›</span></button><div class="panel-row static-row"><span class="row-icon">☼</span><span class="row-main"><strong>Reduce motion</strong><small>Respect device accessibility setting</small></span><span class="row-trail">Auto</span></div><div class="panel-row static-row"><span class="row-icon">☁</span><span class="row-main"><strong>Sync</strong><small>Cloud sync will be connected later</small></span><span class="row-trail">Soon</span></div></div>')}
 $("#menuButton").addEventListener("click",menuPanel);
+$("#desktopTabsButton").addEventListener("click",()=>listPanel("tabs"));
+document.addEventListener("keydown",event=>{
+ const modifier=event.ctrlKey||event.metaKey;
+ if(!modifier||event.altKey)return;
+ const key=event.key.toLowerCase();
+ if(key==="l"){event.preventDefault();const input=$("#searchInput");input.focus();input.select()}
+ if(key==="t"&&!event.shiftKey){event.preventDefault();const input=$("#searchInput");input.value="";input.focus()}
+ if(key==="e"&&event.shiftKey){event.preventDefault();listPanel("tabs")}
+});
 $("#spaceButton").addEventListener("click",spacesPanel);
 $("#manageSpaces").addEventListener("click",spacesPanel);
 $("#libraryButton").addEventListener("click",()=>listPanel("library"));
@@ -134,13 +192,13 @@ $("#dialogContent").addEventListener("click",e=>{
 });
 document.querySelectorAll(".space-card").forEach(card=>card.addEventListener("click",()=>{setSpace(card.dataset.space);listPanel("tabs")}));
 function normalizeUrl(q){return /^https?:\/\//i.test(q)?q:/^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q)?"https://"+q:"https://www.google.com/search?q="+encodeURIComponent(q)}
-function search(q){q=q.trim();if(!q)return;const url=normalizeUrl(q);const data=read("glass-history",[]);data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));const tabs=read("glass-tabs",[]);tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));window.location.assign(url)}
+function search(q){q=q.trim();if(!q)return;const url=normalizeUrl(q);const data=readList("glass-history");data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));const tabs=readList("glass-tabs");tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));window.location.assign(url)}
 $("#searchForm").addEventListener("submit",e=>{e.preventDefault();search($("#searchInput").value)});
 $("#askButton").addEventListener("click",()=>{const input=$("#searchInput");input.placeholder="Ask anything…";input.focus();if(input.value.trim())search(input.value)});
 function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){show(panelHead("VOICE INPUT","Unavailable","Speech recognition is not supported by this browser. Use the search field instead."));return}const r=new SR();r.lang="ru-RU";r.onresult=e=>{const q=e.results[0][0].transcript;$("#searchInput").value=q;search(q)};r.start()}
 $("#voiceButton").addEventListener("click",voice);$("#searchVoice").addEventListener("click",voice);
 $("#backButton").addEventListener("click",()=>history.back());$("#forwardButton").addEventListener("click",()=>history.forward());
-$("#clearRecent").addEventListener("click",()=>{$("#recentList").innerHTML='<span class="empty-symbol">◷</span><span>No recently closed tabs yet.</span>'});
+$("#clearRecent").addEventListener("click",()=>{write(recentClosedKey,[]);renderRecent()});
 $("#addShortcut").addEventListener("click",()=>show(panelHead("QUICK ACCESS","Add shortcut","Add a site to your home screen.")+'<input class="dialog-input" id="shortcutName" placeholder="Name"><input class="dialog-input" id="shortcutUrl" placeholder="https://example.com">'+action("Add shortcut","saveShortcut")));
 $("#dialogContent").addEventListener("click",e=>{if(e.target.id==="saveShortcut"){const name=$("#shortcutName").value.trim(),url=$("#shortcutUrl").value.trim();if(!name||!url)return;const href=/^https?:\/\//i.test(url)?url:"https://"+url;const a=document.createElement("a");a.className="quick-link";a.href=href;a.innerHTML='<span class="quick-icon">↗</span><span></span>';a.lastElementChild.textContent=name;$("#quickLinks").insertBefore(a,$("#addShortcut"));close()}});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
@@ -229,10 +287,11 @@ function appearancePanel(){
 /* Private browsing: isolated in-memory tabs and no history writes */
 let glassPrivateMode=false;
 let glassPrivateTabs=[];
-const glassOriginalMenuPanel=menuPanel;
-const glassOriginalTabsPanel=tabsPanel;
+const glassOriginalMenuPanel=renderMenuPanel;
+const glassOriginalTabsPanel=renderTabsPanel;
 function glassSetPrivateMode(enabled){
   glassPrivateMode=!!enabled;
+  if(!glassPrivateMode)glassPrivateTabs=[];
   document.body.classList.toggle("private-mode",glassPrivateMode);
   let badge=$("#privateModeBadge");
   if(glassPrivateMode){
@@ -244,13 +303,14 @@ function glassSetPrivateMode(enabled){
       $(".topbar").appendChild(badge);
     }
   }else if(badge)badge.remove();
+  renderDesktopTabs();
   close();
 }
 function menuPanel(){
   glassOriginalMenuPanel();
   const block=document.createElement("div");
   block.className="private-menu-entry";
-  block.innerHTML='<div><strong>Приватный режим</strong><small>Отдельные вкладки без записи истории</small></div><button type="button" id="togglePrivateMode">'+(glassPrivateMode?"Выключить":"Включить")+'</button>';
+  block.innerHTML='<div><strong>Приватный режим</strong><small>Вкладки не сохраняются в GLASS. Внешний браузер может записывать посещения.</small></div><button type="button" id="togglePrivateMode">'+(glassPrivateMode?"Выключить":"Включить")+'</button>';
   content.appendChild(block);
   $("#togglePrivateMode").addEventListener("click",()=>glassSetPrivateMode(!glassPrivateMode));
 }
@@ -267,22 +327,62 @@ function tabsPanel(filter=""){
   $("#addPrivateTab").addEventListener("click",()=>{
     const raw=$("#privateTabUrl").value.trim();if(!raw)return;
     const url=normalizeUrl(raw);glassPrivateTabs.unshift({id:"p"+Date.now(),title:/^https?:/.test(url)?new URL(url).hostname:raw,url});
-    tabsPanel(filter);
+    renderDesktopTabs();tabsPanel(filter);
   });
   content.querySelectorAll("[data-private-open]").forEach(b=>b.addEventListener("click",()=>{const t=glassPrivateTabs.find(x=>x.id===b.dataset.privateOpen);if(t)window.location.assign(t.url)}));
-  content.querySelectorAll("[data-private-close]").forEach(b=>b.addEventListener("click",()=>{glassPrivateTabs=glassPrivateTabs.filter(x=>x.id!==b.dataset.privateClose);tabsPanel(filter)}));
-  $("#closePrivateTabs")?.addEventListener("click",()=>{glassPrivateTabs=[];tabsPanel()});
+  content.querySelectorAll("[data-private-close]").forEach(b=>b.addEventListener("click",()=>{glassPrivateTabs=glassPrivateTabs.filter(x=>x.id!==b.dataset.privateClose);renderDesktopTabs();tabsPanel(filter)}));
+  $("#closePrivateTabs")?.addEventListener("click",()=>{glassPrivateTabs=[];renderDesktopTabs();tabsPanel()});
 }
 function search(q){
   q=q.trim();if(!q)return;
   const url=normalizeUrl(q);
   if(glassPrivateMode){
     glassPrivateTabs.unshift({id:"p"+Date.now(),title:q,url});
+    renderDesktopTabs();
   }else{
-    const data=read("glass-history",[]);
+    const data=readList("glass-history");
     data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));
-    const tabs=read("glass-tabs",[]);
+    const tabs=readList("glass-tabs");
     tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));
+    renderDesktopTabs();
   }
-  window.location.assign(url);
+  if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank");if(opened)opened.opener=null;else window.location.assign(url)}else window.location.assign(url);
 }
+
+// Desktop tab strip, recently closed pages and keyboard navigation.
+$("#desktopTabStrip")?.addEventListener("click",event=>{
+ const closeButton=event.target.closest("[data-desktop-close]");
+ if(closeButton){
+  const id=closeButton.dataset.desktopClose;
+  if(glassPrivateMode)glassPrivateTabs=glassPrivateTabs.filter(tab=>tab.id!==id);
+  else{
+   const tabs=readList("glass-tabs"),item=tabs.find(tab=>tab.id===id);
+   rememberClosed(item);write("glass-tabs",tabs.filter(tab=>tab.id!==id));
+  }
+  renderDesktopTabs();return;
+ }
+ const openButton=event.target.closest("[data-desktop-open]");
+ if(openButton){
+  const items=glassPrivateMode?glassPrivateTabs:readList("glass-tabs");
+  const item=items.find(tab=>tab.id===openButton.dataset.desktopOpen);
+  if(item)openStoredUrl(item.url);
+ }
+});
+$("#recentList")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-reopen-recent]");
+ if(button)restoreClosedTab(Number(button.dataset.reopenRecent));
+});
+document.addEventListener("keydown",event=>{
+ const modifier=event.ctrlKey||event.metaKey;
+ if(!modifier||event.altKey)return;
+ const key=event.key.toLowerCase();
+ if(key==="t"&&event.shiftKey){event.preventDefault();restoreClosedTab(0);return}
+ if(/^[1-9]$/.test(key)){
+  const items=glassPrivateMode?glassPrivateTabs:readList("glass-tabs");
+  const item=items[Number(key)-1];
+  if(item){event.preventDefault();openStoredUrl(item.url)}
+ }
+});
+window.addEventListener("storage",()=>{renderDesktopTabs();renderRecent()});
+renderDesktopTabs();
+renderRecent();

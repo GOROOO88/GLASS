@@ -1,0 +1,25 @@
+name: GLASS UX refresh validation
+on:
+  push:
+    branches:
+      - ux/ios-glass-refresh-2026-12-18
+  pull_request:
+    branches:
+      - fix/pwa-cache-safety
+    paths:
+      - index.html
+      - design-refresh.css
+      - scripts/ux-refresh.test.mjs
+      - .github/workflows/ux-refresh-check.yml
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate landing UX and service worker
+        run: node --test scripts/ux-refresh.test.mjs scripts/sw-smoke.test.mjs

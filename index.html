@@ -1,71 +1,65 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07030f">
-<meta name="description" content="Glass — Browse differently.">
-<title>Glass — Browse differently.</title>
-<style>
-:root{color-scheme:dark;--accent:#a879ff;--bg:#07030f;--glass:rgba(255,255,255,.06);--line:rgba(255,255,255,.14);--blur:16px;--opacity:.06;--motion:1}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased}body{overflow-x:hidden}button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}#w{width:100%;min-height:100dvh;overflow:hidden;position:relative}#st{width:852px;height:1846px;position:absolute;left:50%;top:0;transform-origin:top center;margin-left:-426px}.s{position:absolute;inset:0;display:none}.s.on{display:block}.s:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(1200px 800px at 15% 8%,#3b1d6e 0%,transparent 55%),radial-gradient(1000px 700px at 88% 28%,#1b3a8a 0%,transparent 55%),radial-gradient(900px 900px at 50% 100%,#4a1b6b 0%,transparent 60%),#07030f}
-.h{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid rgba(255,255,255,.05);margin:0;padding:0 22px;background:var(--glass);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 28px rgba(0,0,0,.38);color:#fff;border-radius:var(--r,28px);font-weight:600;letter-spacing:.2px;transition:transform calc(.16s * var(--motion)),background .16s,box-shadow .16s;outline:0;z-index:1;text-align:left;white-space:nowrap}.h:hover{background:rgba(190,140,255,.14)}.h:active{transform:scale(.985);box-shadow:0 0 24px rgba(160,100,255,.6)}.h:focus-visible{box-shadow:0 0 0 3px #c9a4ff}.ghost{background:transparent;box-shadow:none;backdrop-filter:none}.card{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;padding:26px 34px}.row1{display:flex;align-items:center;gap:14px;font-size:32px;font-weight:700}.emoji{font-size:40px;filter:drop-shadow(0 4px 10px #0006)}.sub{font-size:22px;font-weight:500;color:#ffffffa8;white-space:normal}.app{flex-direction:column;justify-content:center;gap:12px;padding:0;font-size:20px;font-weight:600;color:#ffffffe6}.ic{font-size:44px;line-height:1;filter:drop-shadow(0 6px 14px #0006)}.add{background:#ffffff0a;border:1.5px dashed #ffffff38;box-shadow:none}.add .ic{font-size:40px;color:#c9a4ff}.search{justify-content:flex-start;padding:0 34px;gap:16px;font-weight:500;color:#ffffff99;font-size:26px}.search .ic{font-size:30px;opacity:.8}.logo{position:absolute;left:34px;top:116px;width:207px;height:68px;display:flex;align-items:center;padding:0 26px;font-size:32px;font-weight:800;letter-spacing:.5px;z-index:1;border-radius:34px;background:var(--glass);backdrop-filter:blur(var(--blur));box-shadow:inset 0 1px 0 #ffffff24,0 8px 28px #0006}.logo span{background:linear-gradient(90deg,#c9a4ff,#7fb0ff);-webkit-background-clip:text;background-clip:text;color:transparent}.bar{position:absolute;left:24px;right:24px;bottom:40px;height:120px;border-radius:60px;background:#120a208c;backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 #ffffff1f,0 12px 40px #0008;z-index:0}
-.title{position:absolute;left:44px;top:210px;font-size:44px;font-weight:800;letter-spacing:.3px;z-index:1}.title small{display:block;margin-top:10px;font-size:22px;font-weight:500;color:#ffffff8c;letter-spacing:.2px}.mock{position:absolute;left:42px;top:336px;width:374px;height:241px;border-radius:24px;overflow:hidden;z-index:0;box-shadow:0 20px 50px #0008}.mock:before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#1a0f30,#2b1750 60%,#3a1d6b)}.bar-top{position:absolute;left:0;top:0;right:0;height:34px;background:#ffffff14;display:flex;align-items:center;gap:8px;padding:0 14px}.bar-top i{width:10px;height:10px;border-radius:50%;background:#ffffff59}.win{position:absolute;left:24px;right:24px;top:58px;height:150px;border-radius:16px;background:linear-gradient(135deg,#8b3cf0,#c9a4ff);box-shadow:0 10px 30px #8b3cf073}.win:after{content:"";position:absolute;left:22px;right:22px;top:26px;height:12px;border-radius:6px;background:#ffffff8c}.win:before{content:"";position:absolute;left:22px;top:52px;width:150px;height:10px;border-radius:5px;background:#ffffff59}.bd{position:absolute;pointer-events:none;border:1.5px solid #beaae647;border-radius:26px;z-index:2}#sel{position:absolute;pointer-events:none;border:3px solid #b98cff;border-radius:26px;box-shadow:0 0 22px #9b5cff,inset 0 0 14px #9b5cff8c;transition:all .3s cubic-bezier(.3,.8,.3,1);z-index:3}#sel i{position:absolute;right:20px;top:14px;width:52px;height:52px;border-radius:50%;background:#8b3cf0;box-shadow:0 0 16px #8b3cf0;display:grid;place-items:center}#sel svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.theme{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:22px 26px;font-size:26px;font-weight:700;gap:4px;overflow:hidden}.tag{font-size:18px;font-weight:500;opacity:.8;text-transform:uppercase;letter-spacing:1px}.t0{background:linear-gradient(135deg,#6a2de6,#b06bff)}.t1{background:linear-gradient(135deg,#1b6ef3,#22c8e6)}.t2{background:linear-gradient(135deg,#0f9d6b,#5be49b)}.t3{background:linear-gradient(135deg,#e0417a,#ff8fbf)}.row{justify-content:space-between;padding:0 30px;font-size:24px;font-weight:500}.val{color:#ffffff8c;font-weight:500;font-size:22px}#tg{position:absolute;left:708px;top:1557px;width:72px;height:40px;border-radius:20px;background:linear-gradient(90deg,#6a2de6,#8a3ff5);box-shadow:0 0 14px #8c46f580;transition:.25s;cursor:pointer;border:0;padding:0;z-index:1}#tg:after{content:"";position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;background:#dcc8ff;transition:.25s}#tg.off{background:#6e5a968c;box-shadow:none}#tg.off:after{right:37px;background:#bfb4d8}.apply{position:absolute;left:38px;top:1654px;width:776px;height:94px;border-radius:47px;border:0;cursor:pointer;font-weight:800;font-size:30px;letter-spacing:.4px;color:#fff;background:linear-gradient(90deg,#6a2de6,#8a3ff5 55%,#b06bff);box-shadow:0 18px 44px #783cf08c,inset 0 1px 0 #ffffff40;transition:.2s;z-index:1}.apply:active{transform:scale(.99)}
-@media(prefers-reduced-motion:reduce){:root{--motion:0}*{scroll-behavior:auto!important;transition:none!important}}
-</style>
-</head>
-<body><div id="w"><div id="st">
-<section class="s on" id="home">
-<div class="logo"><span>Glass</span></div>
-<button class="h" style="left:34px;top:116px;width:207px;height:68px;--r:34px" aria-label="Personal">Personal</button>
-<button class="h" style="left:638px;top:116px;width:70px;height:68px;--r:34px" aria-label="Звук">🔔</button>
-<button class="h" style="left:738px;top:116px;width:68px;height:68px;--r:34px;font-size:28px" onclick="go('themes')" aria-label="Меню">☰</button>
-<button class="h search" style="left:34px;top:484px;width:780px;height:106px;--r:53px" aria-label="Поиск"><span class="ic">🔍</span><span>Search the web…</span></button>
-<button class="h app" style="left:76px;top:646px;width:100px;height:122px;--r:24px"><span class="ic">▶️</span>YouTube</button>
-<button class="h app" style="left:228px;top:646px;width:98px;height:122px;--r:24px"><span class="ic">💬</span>Discord</button>
-<button class="h app" style="left:378px;top:646px;width:96px;height:122px;--r:24px"><span class="ic">🔎</span>Google</button>
-<button class="h app" style="left:527px;top:646px;width:96px;height:122px;--r:24px"><span class="ic">📝</span>Notion</button>
-<button class="h app add" style="left:676px;top:646px;width:100px;height:122px;--r:24px"><span class="ic">＋</span>Add</button>
-<button class="h ghost" style="left:660px;top:850px;width:130px;height:50px;--r:20px;font-size:20px;color:#c9a4ff" onclick="go('themes')">Все вкладки →</button>
-<button class="h card" style="left:52px;top:922px;width:748px;height:180px;--r:34px"><div class="row1"><span class="emoji">🎮</span>Gaming</div><div class="sub">12 tabs · 3 windows · Synced</div></button>
-<button class="h card" style="left:52px;top:1124px;width:748px;height:172px;--r:34px"><div class="row1"><span class="emoji">💼</span>Work</div><div class="sub">8 tabs · 2 windows · Notion, Gmail</div></button>
-<button class="h card" style="left:52px;top:1316px;width:748px;height:150px;--r:34px"><div class="row1"><span class="emoji">🛍️</span>Shopping</div><div class="sub">5 tabs · 1 window</div></button>
-<div class="bar"></div>
-<button class="h ghost" style="left:36px;top:1566px;width:252px;height:106px;--r:53px;font-size:24px">🔖 Закладки</button>
-<button class="h ghost" style="left:308px;top:1568px;width:248px;height:102px;--r:51px;font-size:24px;background:linear-gradient(90deg,#8a3ff559,#b06bff40);box-shadow:inset 0 1px 0 #ffffff2e">✨ Ask</button>
-<button class="h ghost" style="left:576px;top:1566px;width:242px;height:106px;--r:53px;font-size:30px">← →</button>
-</section>
-<section class="s" id="themes">
-<button class="h" style="left:36px;top:104px;width:86px;height:74px;--r:37px;font-size:32px" onclick="go('home')" aria-label="Назад">←</button>
-<button class="h" style="left:730px;top:104px;width:86px;height:74px;--r:37px;font-size:28px" aria-label="Меню">⋯</button>
-<div class="title">Темы<small>Выбери настроение для Glass</small></div>
-<div class="mock"><div class="bar-top"><i></i><i></i><i></i></div><div class="win"></div></div>
-<div class="bd" style="left:42px;top:336px;width:374px;height:240px"></div><div id="sel"><i><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></i></div>
-<button class="h theme t0" id="c0" style="left:42px;top:596px;width:373px;height:66px;--r:0;padding:14px 22px" onclick="pick(0)">Violet</button>
-<button class="h theme t1" id="c1" style="left:439px;top:335px;width:372px;height:326px" onclick="pick(1)"><span class="tag">Theme</span>Ocean</button>
-<button class="h theme t2" id="c2" style="left:42px;top:691px;width:373px;height:306px" onclick="pick(2)"><span class="tag">Theme</span>Emerald</button>
-<button class="h theme t3" id="c3" style="left:439px;top:691px;width:372px;height:306px" onclick="pick(3)"><span class="tag">Theme</span>Rose</button>
-<button class="h row" style="left:42px;top:1135px;width:770px;height:72px;--r:24px">Тёмная тема<span class="val">Вкл</span></button>
-<button class="h row" style="left:42px;top:1207px;width:770px;height:72px;--r:0">Автоматически<span class="val">По системе</span></button>
-<button class="h row" style="left:42px;top:1279px;width:770px;height:72px;--r:0">Стекло<span class="val">Матовое</span></button>
-<button class="h row" style="left:42px;top:1351px;width:770px;height:66px;--r:0">Прозрачность<span class="val" id="opacityValue">72%</span></button>
-<button class="h row" style="left:42px;top:1417px;width:770px;height:66px;--r:0">Размытие<span class="val" id="blurValue">16 px</span></button>
-<button class="h row" style="left:42px;top:1483px;width:770px;height:62px;--r:0">Звуки интерфейса<span class="val">Мягкие</span></button>
-<button id="tg" aria-label="Анимации" onclick="toggleMotion()"></button>
-<button class="apply" onclick="applyTheme()">Применить</button>
-</section></div></div>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a12"><meta name="description" content="GLASS — приватное пространство для вкладок, закладок и быстрого доступа к сайтам на iPhone и компьютере."><meta name="color-scheme" content="dark">
+<title>GLASS · Private Browser</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./assets/glass-icon.svg">
+<link rel="stylesheet" href="./styles.css?v=desktop-03"><link rel="stylesheet" href="./design-refresh.css?v=desktop-03">
+</head><body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div>
+<div class="app-shell" id="appShell">
+<aside class="desktop-rail" aria-label="Основная навигация">
+<a class="rail-brand" href="./" aria-label="GLASS home"><span class="rail-brand-mark">G</span><span><b>GLASS</b><small>PRIVATE BROWSER</small></span></a>
+<div class="rail-section-label">WORKSPACE</div><button class="rail-space" id="spaceButton" type="button"><i class="space-dot"></i><span>Personal</span><span class="chevron">⌄</span></button>
+<nav class="rail-nav">
+<button class="rail-nav-item active" id="desktopHomeButton" type="button"><span>⌂</span>Главная</button>
+<button class="rail-nav-item" id="desktopTabsButton" type="button"><span>▦</span>Вкладки <b id="desktopTabCount">0</b></button>
+<button class="rail-nav-item" id="bookmarksButton" type="button"><span>☆</span>Закладки</button>
+<button class="rail-nav-item" id="historyButton" type="button"><span>◷</span>История</button>
+<button class="rail-nav-item" id="libraryButton" type="button"><span>▤</span>Библиотека</button>
+</nav>
+<div class="rail-bottom"><div class="rail-private"><span class="private-dot"></span><span><b>Локальное хранилище</b><small>Данные остаются на устройстве</small></span></div>
+<button class="rail-nav-item" id="manageSpaces" type="button"><span>◈</span>Пространства</button><button class="rail-nav-item" id="menuButton" type="button"><span>⚙</span>Настройки и меню</button></div>
+</aside>
+<main class="workspace-main">
+<header class="topbar"><div class="topbar-brand"><span class="brand-emblem"><span></span><i></i></span><span class="topbar-wordmark">GLASS</span><span class="topbar-divider"></span><span class="topbar-context">PRIVATE SPACE</span></div>
+<div class="top-actions"><button class="icon-button" id="backButton" type="button" aria-label="Назад" title="Назад">←</button><button class="icon-button" id="forwardButton" type="button" aria-label="Вперёд" title="Вперёд">→</button><button class="icon-button" id="voiceButton" type="button" aria-label="Голосовой поиск" title="Голосовой поиск">⌁</button><button class="icon-button" id="menuButtonMobile" type="button" aria-label="Меню" title="Меню">☰</button></div></header>
+<section class="browser-chrome" aria-label="Панель браузера">
+<div class="desktop-tab-strip" id="desktopTabStrip"><div class="tab-pill active"><span class="tab-pill-icon">◈</span><span>Новая вкладка</span><i></i></div><div class="desktop-tab-items" id="desktopTabItems" aria-label="Открытые вкладки"></div><button class="desktop-tabs-button" id="desktopTabsButtonTop" type="button">Все вкладки <span id="desktopTabCountTop">0</span></button><button class="desktop-new-tab" id="desktopNewTabButton" type="button" aria-label="Новая вкладка" title="Новая вкладка">＋</button></div>
+<div class="browser-toolbar"><button class="toolbar-icon" id="refreshButton" type="button" aria-label="Обновить" title="Обновить">↻</button>
+<form class="search glass" id="searchForm" role="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="searchInput" type="text" autocomplete="off" spellcheck="false" placeholder="Поиск или введите адрес сайта…" aria-label="Поиск или адрес сайта"><button type="button" id="searchVoice" aria-label="Голосовой ввод" title="Голосовой ввод">⌁</button><span class="search-divider"></span><button class="search-submit" type="submit" aria-label="Открыть сайт">↗</button></form>
+<button class="toolbar-icon" id="desktopBookmarksButton" type="button" aria-label="Закладки" title="Закладки">☆</button><button class="toolbar-icon" id="desktopMenuButton" type="button" aria-label="Настройки" title="Настройки">•••</button></div></section>
+<div class="hero"><div class="hero-kicker"><span class="hero-kicker-dot"></span> YOUR SPACE ON THE WEB</div><h1>GLASS</h1><p class="tagline">Browse differently. Stay in control.</p><div class="hero-copy">Твои сайты, пространства и закладки. Без лишнего шума.</div>
+<div class="quick-links" id="quickLinks" aria-label="Быстрые ссылки">
+<a class="quick-link" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"><span class="quick-icon youtube">▶</span><span>YouTube</span></a>
+<a class="quick-link" href="https://discord.com/app" target="_blank" rel="noopener noreferrer"><span class="quick-icon discord">◉</span><span>Discord</span></a>
+<a class="quick-link" href="https://www.google.com/" target="_blank" rel="noopener noreferrer"><span class="quick-icon google">G</span><span>Google</span></a>
+<a class="quick-link" href="https://www.notion.so/" target="_blank" rel="noopener noreferrer"><span class="quick-icon notion">N</span><span>Notion</span></a>
+<button class="quick-link quick-add" id="addShortcut" type="button"><span class="quick-icon">＋</span><span>Добавить</span></button></div></div>
+<section class="tabs-home"><div class="section-heading"><div><p class="eyebrow">YOUR WORKSPACES</p><h2>Пространства</h2><p class="section-copy">Разделяй личные, игровые и рабочие вкладки.</p></div><button class="text-button" id="manageSpacesButton" type="button">Настроить <span>↗</span></button></div>
+<div class="home-tab-groups">
+<button class="space-card gaming" data-space="Gaming" type="button"><span class="card-top"><span class="card-icon">⌁</span><span class="card-arrow">↗</span></span><strong>Gaming</strong><span class="card-meta">Игры · сообщества · стримы</span><span class="mini-tabs"><i></i><i></i><i></i><i></i></span></button>
+<button class="space-card work" data-space="Work" type="button"><span class="card-top"><span class="card-icon">▤</span><span class="card-arrow">↗</span></span><strong>Work</strong><span class="card-meta">Работа · документы · почта</span><span class="mini-tabs"><i></i><i></i><i></i></span></button>
+<button class="space-card shopping" data-space="Shopping" type="button"><span class="card-top"><span class="card-icon">◇</span><span class="card-arrow">↗</span></span><strong>Shopping</strong><span class="card-meta">Покупки · сравнения · списки</span><span class="mini-tabs"><i></i><i></i></span></button>
+</div></section>
+<section class="recent-block"><div class="section-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Недавнее</h2></div><button class="text-button" id="clearRecent" type="button">Очистить</button></div>
+<div class="recent-list glass" id="recentList"><span class="empty-symbol">◷</span><span>Недавно закрытые вкладки появятся здесь.</span></div></section>
+<footer class="workspace-footer"><span>GLASS <i>·</i> PRIVATE BROWSING SPACE</span><span>LOCAL FIRST <b></b></span></footer>
+</main></div>
+<div class="mobile-dock bottom-dock" aria-label="Быстрые действия"><button class="dock-button" id="mobileTabsButton" type="button" aria-label="Вкладки">▦</button><button class="dock-button" id="mobileBookmarksButton" type="button" aria-label="Закладки">☆</button><button class="dock-button" id="mobileHistoryButton" type="button" aria-label="История">◷</button><button class="dock-button ask-button" id="askButton" type="button"><span class="ask-spark">✧</span><span>Ask</span></button><button class="dock-button" id="mobileMenuButton" type="button" aria-label="Меню">•••</button></div>
+<dialog class="app-dialog" id="appDialog" aria-label="Панель GLASS"><button class="dialog-close" id="closeDialog" type="button" aria-label="Закрыть">×</button><div id="dialogContent"></div></dialog>
+<script src="./app.js?v=desktop-03"></script>
 <script>
-const W=document.getElementById('w'),S=document.getElementById('st');
-const rects=[[42,335,373,242],[440,336,370,238],[44,690,370,222],[440,690,370,222]];
-const palettes=[['#6a2de6','#b06bff'],['#1b6ef3','#22c8e6'],['#0f9d6b','#5be49b'],['#e0417a','#ff8fbf']];
-let selected=0,motion=true,opacity=72,blur=16;
-function fit(){const k=innerWidth<innerHeight?innerWidth/852:Math.min(innerWidth/852,innerHeight/1846);S.style.transform='scale('+k+')';W.style.height=(1846*k)+'px'}
-function pick(i){selected=i;const r=rects[i],e=document.getElementById('sel');e.style.cssText='left:'+(r[0]-2)+'px;top:'+(r[1]-2)+'px;width:'+(r[2]+4)+'px;height:'+(r[3]+4)+'px'}
-function go(id){['home','themes'].forEach(x=>document.getElementById(x).classList.toggle('on',x===id));window.scrollTo(0,0);try{history.replaceState(null,'','#'+id)}catch(e){}}
-function toggleMotion(){motion=!motion;document.getElementById('tg').classList.toggle('off',!motion);document.documentElement.style.setProperty('--motion',motion?1:0)}
-function applyTheme(){const p=palettes[selected];document.documentElement.style.setProperty('--accent',p[0]);document.documentElement.style.setProperty('--glass','rgba(255,255,255,'+(opacity/100)+')');document.documentElement.style.setProperty('--blur',blur+'px');try{localStorage.setItem('glass-reference-theme',JSON.stringify({selected,opacity,blur,motion}))}catch(e){}go('home')}
-addEventListener('resize',fit);fit();pick(0);
-try{const saved=JSON.parse(localStorage.getItem('glass-reference-theme')||'null');if(saved){selected=saved.selected??0;opacity=saved.opacity??72;blur=saved.blur??16;motion=saved.motion??true;pick(selected);toggleMotion();if(!motion)toggleMotion();}}catch(e){}
-if(location.hash==='#themes')go('themes');
+(()=>{const byId=id=>document.getElementById(id);
+const openTabs=()=>byId("desktopTabsButton").click();
+["desktopTabsButtonTop","mobileTabsButton"].forEach(id=>byId(id)?.addEventListener("click",openTabs));
+["desktopMenuButton","menuButtonMobile","mobileMenuButton"].forEach(id=>byId(id)?.addEventListener("click",()=>byId("menuButton").click()));
+["desktopBookmarksButton","mobileBookmarksButton"].forEach(id=>byId(id)?.addEventListener("click",()=>byId("bookmarksButton").click()));
+["mobileHistoryButton"].forEach(id=>byId(id)?.addEventListener("click",()=>byId("historyButton").click()));
+byId("manageSpacesButton")?.addEventListener("click",()=>byId("manageSpaces").click());
+byId("desktopHomeButton")?.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+byId("desktopNewTabButton")?.addEventListener("click",()=>{const input=byId("searchInput");input.value="";input.focus()});
+byId("refreshButton")?.addEventListener("click",()=>window.location.reload());
+const syncCounts=()=>{let count=0;try{const value=JSON.parse(localStorage.getItem("glass-tabs")||"[]");count=Array.isArray(value)?value.length:0}catch{}["desktopTabCount","desktopTabCountTop"].forEach(id=>{if(byId(id))byId(id).textContent=String(count)})};
+syncCounts();window.addEventListener("storage",syncCounts);document.addEventListener("click",()=>setTimeout(syncCounts,0));byId("searchForm")?.addEventListener("submit",()=>setTimeout(syncCounts,0));
+})();
 </script></body></html>

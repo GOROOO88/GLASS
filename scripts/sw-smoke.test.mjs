@@ -32,7 +32,7 @@ function createWorker({ fetchImpl, initialCache = new Map() }) {
     },
     caches: {
       open: async () => cache,
-      keys: async () => ["glass-shell-v3", "glass-shell-v4", "other-app-cache"],
+      keys: async () => ["glass-shell-v3", "glass-shell-v4", "glass-shell-desktop-v5", "glass-shell-desktop-v6", "glass-shell-desktop-v7", "other-app-cache"],
       delete: async key => { deleted.push(key); return true; }
     },
     fetch: fetchImpl,
@@ -107,5 +107,5 @@ test("activation removes only old GLASS shell caches", async () => {
   let activation;
   worker.listeners.activate({ waitUntil(value) { activation = value; } });
   await activation;
-  assert.deepEqual(worker.deleted, ["glass-shell-v3"]);
+  assert.deepEqual(worker.deleted, ["glass-shell-v3", "glass-shell-v4", "glass-shell-desktop-v5", "glass-shell-desktop-v6", "glass-shell-desktop-v7"]);
 });

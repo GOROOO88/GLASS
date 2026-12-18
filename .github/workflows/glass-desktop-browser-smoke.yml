@@ -1,0 +1,46 @@
+name: GLASS desktop browser smoke
+
+on:
+  push:
+    branches:
+      - ux/ios-glass-refresh-2026-12-18
+  pull_request:
+    paths:
+      - "index.html"
+      - "app.js"
+      - "styles.css"
+      - "design-refresh.css"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "scripts/desktop-browser-smoke.mjs"
+      - ".github/workflows/glass-desktop-browser-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Check desktop, tablet, and phone layouts
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/glass-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              node scripts/desktop-browser-smoke.mjs
+              exit $?
+            fi
+            sleep 1
+          done
+          cat /tmp/glass-server.log
+          exit 1
