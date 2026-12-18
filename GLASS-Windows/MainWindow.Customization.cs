@@ -103,6 +103,18 @@ public partial class MainWindow
         SetBrush("GlassBorder", palette[3]);
         SetBrush("GlassText", palette[4]);
         SetBrush("GlassMuted", palette[5]);
+        SetBrush("GlassHover", preferences.Theme switch
+        {
+            "Frost" => "#E4EBF5",
+            "Obsidian" => "#222D36",
+            _ => "#252039"
+        });
+        SetBrush("GlassSelected", preferences.Theme switch
+        {
+            "Frost" => "#DDE6F2",
+            "Obsidian" => "#263440",
+            _ => "#29223D"
+        });
 
         var accent = preferences.Accent switch
         {
