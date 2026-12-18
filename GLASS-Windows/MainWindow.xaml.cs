@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     {
         _isPrivate = isPrivate;
         InitializeComponent();
+        InitializeAddressSuggestions();
 
         if (_isPrivate)
         {
@@ -490,6 +491,13 @@ public partial class MainWindow : Window
         }
 
         if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+
+        if (e.Key == Key.B || e.Key == Key.H)
+        {
+            OpenLibrary(e.Key == Key.B ? "bookmarks" : "history");
+            e.Handled = true;
+            return;
+        }
 
         if (e.Key == Key.A && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
         {

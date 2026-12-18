@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.IO;
 using System.Text;
+using System.Net;
 using GLASS.Windows.Models;
 using Microsoft.Web.WebView2.Core;
 using System.Windows;
@@ -38,6 +39,47 @@ public partial class MainWindow
         _geminiKey = key.Trim();
     }
 
+    private static string GeminiError(HttpStatusCode status, string body)
+    {
+        string detail = "";
+        try
+        {
+            using var json = JsonDocument.Parse(body);
+            if (json.RootElement.TryGetProperty("error", out var error) &&
+                error.TryGetProperty("message", out var message))
+                detail = message.GetString() ?? "";
+        }
+        catch (JsonException) { }
+        var hint = (int)status switch
+        {
+            400 => "Проверьте ключ и параметры запроса.",
+            401 or 403 => "Проверьте ограничения ключа и доступ проекта к Gemini API.",
+            404 => "Модель недоступна для этого ключа.",
+            429 => "Лимит запросов исчерпан. Попробуйте позже.",
+            >= 500 => "Сервис Gemini временно недоступен.",
+            _ => "Запрос отклонён сервисом Gemini."
+        };
+        return $"Gemini HTTP {(int)status}. {hint}" + (detail.Length > 0 ? "\n" + detail[..Math.Min(detail.Length, 400)] : "");
+    }
+
+    private static async Task<string?> FindGeminiModelAsync(string key)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://generativelanguage.googleapis.com/v1beta/models");
+        request.Headers.Add("x-goog-api-key", key);
+        using var response = await GeminiClient.SendAsync(request);
+        if (!response.IsSuccessStatusCode) return null;
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        if (!json.RootElement.TryGetProperty("models", out var models)) return null;
+        return models.EnumerateArray()
+            .Where(m => m.TryGetProperty("supportedGenerationMethods", out var methods) &&
+                methods.EnumerateArray().Any(v => v.GetString() == "generateContent"))
+            .Select(m => m.GetProperty("name").GetString())
+            .Where(n => n != null && n.StartsWith("models/gemini-", StringComparison.Ordinal) &&
+                !n.Contains("preview") && !n.Contains("embedding") && !n.Contains("image"))
+            .OrderByDescending(n => n!.Contains("flash"))
+            .FirstOrDefault();
+    }
+
     private async Task AskGeminiAsync(CoreWebView2 core, string question, string key)
     {
         if (!string.IsNullOrWhiteSpace(key)) SaveGeminiKey(key);
@@ -48,15 +90,42 @@ public partial class MainWindow
         }
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post,
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
-            request.Headers.Add("x-goog-api-key", _geminiKey);
-            request.Content = JsonContent.Create(new { contents = new[] { new { parts = new[] { new { text = question } } } } });
-            using var response = await GeminiClient.SendAsync(request);
-            response.EnsureSuccessStatusCode();
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var answer = string.Join("\n", json.RootElement.GetProperty("candidates")[0]
-                .GetProperty("content").GetProperty("parts").EnumerateArray()
+            var model = "models/gemini-2.5-flash";
+            async Task<HttpResponseMessage> Generate(string name)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post,
+                    $"https://generativelanguage.googleapis.com/v1beta/{name}:generateContent");
+                request.Headers.Add("x-goog-api-key", _geminiKey);
+                request.Content = JsonContent.Create(new { contents = new[] { new { parts = new[] { new { text = question } } } } });
+                return await GeminiClient.SendAsync(request);
+            }
+            var response = await Generate(model);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                var fallback = await FindGeminiModelAsync(_geminiKey!);
+                if (fallback != null && fallback != model)
+                {
+                    response.Dispose();
+                    response = await Generate(fallback);
+                }
+            }
+            using var ownedResponse = response;
+            var body = await response.Content.ReadAsStringAsync();
+            if (!response.IsSuccessStatusCode)
+            {
+                if (IsGlassUrl(core.Source))
+                    core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error = GeminiError(response.StatusCode, body) }));
+                return;
+            }
+            using var json = JsonDocument.Parse(body);
+            if (!json.RootElement.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() == 0 ||
+                !candidates[0].TryGetProperty("content", out var content) || !content.TryGetProperty("parts", out var parts))
+            {
+                if (IsGlassUrl(core.Source))
+                    core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error = "Gemini не вернул текст. Запрос мог быть заблокирован фильтром безопасности." }));
+                return;
+            }
+            var answer = string.Join("\n", parts.EnumerateArray()
                 .Where(p => p.TryGetProperty("text", out _)).Select(p => p.GetProperty("text").GetString()));
             if (IsGlassUrl(core.Source))
                 core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", text = answer }));
@@ -64,7 +133,10 @@ public partial class MainWindow
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or IndexOutOfRangeException or InvalidOperationException or FormatException)
         {
             if (IsGlassUrl(core.Source))
-                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error = "Не удалось получить ответ. Проверьте ключ, доступ к Gemini и соединение." }));
+                core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "answer", error =
+                    ex is TaskCanceledException ? "Время ожидания Gemini истекло." :
+                    ex is HttpRequestException ? "Не удалось соединиться с Google Gemini. Проверьте сеть, прокси и доступ к generativelanguage.googleapis.com." :
+                    "Не удалось прочитать ответ Gemini. Попробуйте ещё раз." }));
         }
     }
     private const string GlassHome = "https://glass.local/home.html";
@@ -120,6 +192,13 @@ public partial class MainWindow
                 ? value.GetString() ?? "" : "";
             switch (Read("type"))
             {
+                case "saveKey":
+                    if (Read("key").Trim() is { Length: > 0 and <= 256 } savedKey)
+                    {
+                        SaveGeminiKey(savedKey);
+                        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "keyStatus", configured = true }));
+                    }
+                    break;
                 case "keyStatus":
                     core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "keyStatus", configured = !string.IsNullOrWhiteSpace(LoadGeminiKey()) }));
                     break;
