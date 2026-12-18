@@ -11,6 +11,17 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
 - A custom GLASS new-tab page, a dark violet desktop interface, and Ctrl+Shift+T tab restore.
 - HTTP(S)-only navigation; unsupported protocols are blocked in this first MVP.
 
+## Keyboard
+
+- Ctrl+L: focus the address bar.
+- Ctrl+T: open a new tab.
+- Ctrl+W: close the current tab.
+- Ctrl+R: reload.
+- Ctrl+Shift+T: restore the most recently closed tab.
+- Ctrl+Tab / Ctrl+Shift+Tab: cycle tabs.
+- Ctrl+1…9: select a tab.
+- Alt+Left / Alt+Right: back / forward.
+
 ## Requirements
 
 - Windows 10 version 2004 or later; Windows 10 22H2 is supported by the selected target.
