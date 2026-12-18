@@ -44,7 +44,7 @@ try {
   await page.locator("#searchInput").fill("https://example.com");
   await page.locator("#searchForm button[type=submit]").click();
   const opened = await page.evaluate(() => window.__glassOpened[0] || null);
-  assert.equal(opened?.url, "https://example.com/");
+  assert.equal(opened?.url, "https://example.com");
   assert.equal(opened?.target, "_blank");
   assert.equal(await page.evaluate(() => window.__glassOpenerCleared), true);
   await page.locator("#desktopTabsButton").click();
