@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const css = await readFile(new URL('../design-refresh.css', import.meta.url), 'utf8');
+
+test('GLASS landing metadata is descriptive and branded', () => {
+  const description = html.match(/<meta name="description" content="([^"]+)"/i)?.[1] ?? '';
+  assert.ok(description.length >= 90, 'description should explain the product, not repeat the slogan');
+  assert.match(html, /<title>GLASS · Private Browser<\/title>/);
+});
+
+test('GLASS landing exposes a semantic page heading', () => {
+  assert.match(html, /<h1 class="sr-only">GLASS — приватный браузер для iPhone<\/h1>/);
+});
+
+test('GLASS loads the refresh stylesheet', () => {
+  assert.match(html, /<link rel="stylesheet" href="\.\/design-refresh\.css">/);
+});
+
+test('refresh stylesheet preserves keyboard and reduced-motion support', () => {
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /\.sr-only/);
+});
