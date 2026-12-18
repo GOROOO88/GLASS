@@ -3,6 +3,7 @@ const dialog=$("#appDialog"),content=$("#dialogContent");
 const themes={Violet:["#a94bff","169,75,255"],Ocean:["#32aaff","50,170,255"],Emerald:["#28c987","40,201,135"],Rose:["#f044c7","240,68,199"]};
 const defaults={theme:"Violet",opacity:7.5,blur:24,radius:24};
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+function readList(key){const value=read(key,[]);return Array.isArray(value)?value.filter(item=>item&&typeof item==="object"):[]}
 const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 let appearance={...defaults,...read("glass-appearance",{})};
 const defaultSpaces=[{name:"Personal",icon:"◈",color:"#a78bfa"},{name:"Gaming",icon:"⌁",color:"#a47cff"},{name:"Work",icon:"▤",color:"#68a9d8"},{name:"Shopping",icon:"◇",color:"#e2a0b8"}];
@@ -52,14 +53,14 @@ function spaceEditor(index=-1){
   const name=$("#spaceName").value.trim(),icon=$("#spaceIcon").value.trim()||"◈",color=$("#spaceColor").value;
   if(!name)return;
   if(spaces.some((x,i)=>i!==index&&x.name.toLowerCase()===name.toLowerCase())){const input=$("#spaceName");input.setCustomValidity("A space with this name already exists.");input.reportValidity();return}
-  if(editing){const old=spaces[index].name;spaces[index]={name,icon,color};if(activeSpace===old){activeSpace=name;localStorage.setItem("glass-space",name)};const tabs=read("glass-tabs",[]);tabs.forEach(t=>{if(t.space===old)t.space=name});write("glass-tabs",tabs)}
+  if(editing){const old=spaces[index].name;spaces[index]={name,icon,color};if(activeSpace===old){activeSpace=name;localStorage.setItem("glass-space",name)};const tabs=readList("glass-tabs");tabs.forEach(t=>{if(t.space===old)t.space=name});write("glass-tabs",tabs)}
   else spaces.push({name,icon,color});
   persistSpaces();syncSpaceButton();spacesPanel();
  });
  $("#deleteSpace")?.addEventListener("click",()=>{
   const removed=spaces[index].name,target=spaces.find(x=>x.name==="Personal")||spaces[0];
   if(!target||target.name===removed)return;
-  const tabs=read("glass-tabs",[]);tabs.forEach(t=>{if(t.space===removed)t.space=target.name});write("glass-tabs",tabs);
+  const tabs=readList("glass-tabs");tabs.forEach(t=>{if(t.space===removed)t.space=target.name});write("glass-tabs",tabs);
   spaces.splice(index,1);if(activeSpace===removed){activeSpace=target.name;localStorage.setItem("glass-space",activeSpace)}
   persistSpaces();syncSpaceButton();spacesPanel();
  });
@@ -89,7 +90,7 @@ function menuPanel(){show(panelHead("GLASS","Control center","Everything in one 
  ].map(x=>'<button class="panel-row" data-panel="'+x[3]+'"><span class="row-icon">'+x[0]+'</span><span class="row-main"><strong>'+x[1]+'</strong><small>'+x[2]+'</small></span><span class="row-trail">›</span></button>').join("")+'</div>')}
 function listPanel(type){
  if(type==="tabs"){tabsPanel();return}
- const data=read("glass-"+type,[]);
+ const data=readList("glass-"+type);
  const title=type==="history"?"History":type==="saved"?"Saved pages":type==="tabs"?"Tabs":"Library";
  const kicker=type==="history"?"YOUR ACTIVITY":type==="saved"?"BOOKMARKS":type==="tabs"?"BROWSING":"COLLECTION";
  const rows=data.length?data.map((x,i)=>{const url=safeHttpUrl(x.url);return '<div class="panel-row"><span class="row-icon">'+(type==="history"?"◷":"◇")+'</span><span class="row-main"><strong>'+safe(x.title||x.url)+'</strong><small>'+safe(x.url||"")+'</small></span><button class="row-remove" data-open-url="'+safe(url)+'" '+(url?"":"disabled")+' aria-label="Open page">↗</button><button class="row-remove" data-remove="'+i+'" aria-label="Remove">×</button></div>'}).join(""):'<div class="empty-panel"><span>◌</span><strong>Nothing here yet</strong><small>Your '+title.toLowerCase()+' will appear here.</small></div>';
@@ -99,8 +100,8 @@ function listPanel(type){
  content.querySelectorAll("[data-open-url]").forEach(b=>b.addEventListener("click",()=>openStoredUrl(b.dataset.openUrl)));
 }
 function tabsPanel(filter=""){
- const tabs=read("glass-tabs",[]);
- const saved=read("glass-saved",[]);
+ const tabs=readList("glass-tabs");
+ const saved=readList("glass-saved");
  const savedUrls=new Set(saved.map(item=>safeHttpUrl(item.url)).filter(Boolean));
  const query=filter.trim().toLowerCase();
  const visible=tabs.filter(t=>(!query||((t.title||"")+" "+(t.url||"")+" "+(t.space||"")).toLowerCase().includes(query)));
@@ -120,7 +121,7 @@ function tabsPanel(filter=""){
  content.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{const t=tabs.find(x=>x.id===b.dataset.open);if(t)openStoredUrl(t.url)}));
 content.querySelectorAll("[data-save]").forEach(b=>b.addEventListener("click",()=>{
   const t=tabs.find(x=>x.id===b.dataset.save),url=safeHttpUrl(t?.url);if(!t||!url)return;
-  const items=read("glass-saved",[]);
+  const items=readList("glass-saved");
   if(!items.some(item=>safeHttpUrl(item.url)===url))items.unshift({title:t.title||new URL(url).hostname,url,at:Date.now()});
   write("glass-saved",items.slice(0,200));b.disabled=true;b.textContent="★";b.setAttribute("aria-label","Saved to bookmarks");
  }));
@@ -151,7 +152,7 @@ $("#dialogContent").addEventListener("click",e=>{
 });
 document.querySelectorAll(".space-card").forEach(card=>card.addEventListener("click",()=>{setSpace(card.dataset.space);listPanel("tabs")}));
 function normalizeUrl(q){return /^https?:\/\//i.test(q)?q:/^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q)?"https://"+q:"https://www.google.com/search?q="+encodeURIComponent(q)}
-function search(q){q=q.trim();if(!q)return;const url=normalizeUrl(q);const data=read("glass-history",[]);data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));const tabs=read("glass-tabs",[]);tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));window.location.assign(url)}
+function search(q){q=q.trim();if(!q)return;const url=normalizeUrl(q);const data=readList("glass-history");data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));const tabs=readList("glass-tabs");tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));window.location.assign(url)}
 $("#searchForm").addEventListener("submit",e=>{e.preventDefault();search($("#searchInput").value)});
 $("#askButton").addEventListener("click",()=>{const input=$("#searchInput");input.placeholder="Ask anything…";input.focus();if(input.value.trim())search(input.value)});
 function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){show(panelHead("VOICE INPUT","Unavailable","Speech recognition is not supported by this browser. Use the search field instead."));return}const r=new SR();r.lang="ru-RU";r.onresult=e=>{const q=e.results[0][0].transcript;$("#searchInput").value=q;search(q)};r.start()}
@@ -296,9 +297,9 @@ function search(q){
   if(glassPrivateMode){
     glassPrivateTabs.unshift({id:"p"+Date.now(),title:q,url});
   }else{
-    const data=read("glass-history",[]);
+    const data=readList("glass-history");
     data.unshift({title:q,url,at:Date.now()});write("glass-history",data.slice(0,100));
-    const tabs=read("glass-tabs",[]);
+    const tabs=readList("glass-tabs");
     tabs.unshift({id:"t"+Date.now(),title:q,url,space:activeSpace,created:Date.now()});write("glass-tabs",tabs.slice(0,100));
   }
   window.location.assign(url);
