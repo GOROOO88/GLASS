@@ -1,0 +1,146 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using GLASS.Windows.Models;
+
+namespace GLASS.Windows;
+
+public partial class MainWindow
+{
+    private void MainWindow_CustomizationInitialized(object? sender, EventArgs e)
+    {
+        BookmarkButton.AddHandler(Button.ClickEvent,
+            new RoutedEventHandler((_, _) => RefreshBookmarkBar()), true);
+
+        PreviewKeyDown += (_, args) =>
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) != 0 && args.Key == Key.OemComma)
+            {
+                SettingsButton_Click(this, new RoutedEventArgs());
+                args.Handled = true;
+            }
+        };
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var preferences = _data.Preferences ??= new BrowserPreferences();
+        SelectComboItem(ThemeBox, preferences.Theme);
+        SelectComboItem(AccentBox, preferences.Accent);
+        SelectComboItem(DensityBox, preferences.Density);
+        SelectComboItem(SearchEngineBox, preferences.SearchEngine);
+        ShowSidebarCheck.IsChecked = preferences.ShowSidebar;
+        ShowBookmarksCheck.IsChecked = preferences.ShowBookmarksBar;
+        RestoreSessionCheck.IsChecked = preferences.RestoreSession;
+        RefreshBookmarkBar();
+        SettingsDrawer.Visibility = SettingsDrawer.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void CloseSettingsButton_Click(object sender, RoutedEventArgs e)
+        => SettingsDrawer.Visibility = Visibility.Collapsed;
+
+    private void ApplySettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var preferences = _data.Preferences ??= new BrowserPreferences();
+        preferences.Theme = SelectedComboText(ThemeBox, "Midnight");
+        preferences.Accent = SelectedComboText(AccentBox, "Violet");
+        preferences.Density = SelectedComboText(DensityBox, "Comfortable");
+        preferences.SearchEngine = SelectedComboText(SearchEngineBox, "DuckDuckGo");
+        preferences.ShowSidebar = ShowSidebarCheck.IsChecked == true;
+        preferences.ShowBookmarksBar = ShowBookmarksCheck.IsChecked == true;
+        preferences.RestoreSession = RestoreSessionCheck.IsChecked == true;
+
+        ApplyPreferences();
+        SaveData();
+        SettingsDrawer.Visibility = Visibility.Collapsed;
+        StatusText.Text = "Настройки GLASS сохранены";
+    }
+
+    private void ApplyPreferences()
+    {
+        var preferences = _data.Preferences ??= new BrowserPreferences();
+        var palette = preferences.Theme switch
+        {
+            "Obsidian" => new[] { "#080B0F", "#10161C", "#18212A", "#2B3944", "#E6EEF2", "#8496A2" },
+            "Frost" => new[] { "#E8EEF7", "#F5F8FD", "#FFFFFF", "#C9D4E3", "#182438", "#64748B" },
+            _ => new[] { "#090A12", "#11111B", "#191827", "#302A43", "#E9E4F4", "#918AA3" }
+        };
+
+        SetBrush("GlassCanvas", palette[0]);
+        SetBrush("GlassSurface", palette[1]);
+        SetBrush("GlassSurfaceRaised", palette[2]);
+        SetBrush("GlassBorder", palette[3]);
+        SetBrush("GlassText", palette[4]);
+        SetBrush("GlassMuted", palette[5]);
+
+        var accent = preferences.Accent switch
+        {
+            "Cyan" => "#62D8E8",
+            "Emerald" => "#67D6A0",
+            "Amber" => "#F2B96B",
+            "Rose" => "#F28FAF",
+            _ => "#A78BFA"
+        };
+        SetBrush("GlassAccent", accent);
+
+        SidebarColumn.Width = preferences.ShowSidebar ? new GridLength(76) : new GridLength(0);
+        BookmarkBarRow.Height = preferences.ShowBookmarksBar
+            ? new GridLength(preferences.Density == "Compact" ? 30 : 38)
+            : new GridLength(0);
+        AddressBox.Padding = preferences.Density == "Compact"
+            ? new Thickness(12, 5, 12, 5)
+            : new Thickness(15, 9, 15, 9);
+        BrowserTabs.Padding = preferences.Density == "Compact"
+            ? new Thickness(3, 1, 3, 1)
+            : new Thickness(4, 3, 4, 3);
+
+        RefreshBookmarkBar();
+    }
+
+    private static void SetBrush(string key, string hex)
+    {
+        var color = (Color)ColorConverter.ConvertFromString(hex);
+        Application.Current.Resources[key] = new SolidColorBrush(color);
+    }
+
+    private static void SelectComboItem(ComboBox combo, string value)
+    {
+        foreach (var item in combo.Items.OfType<ComboBoxItem>())
+        {
+            if (string.Equals(item.Content?.ToString(), value, StringComparison.OrdinalIgnoreCase))
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
+        combo.SelectedIndex = 0;
+    }
+
+    private static string SelectedComboText(ComboBox combo, string fallback)
+        => (combo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? fallback;
+
+    private void RefreshBookmarkBar()
+    {
+        if (BookmarkItems is null || _data is null) return;
+        BookmarkItems.ItemsSource = _data.Bookmarks.Take(10).ToList();
+    }
+
+    private void BookmarkBarItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string url }) return;
+        if (ActiveView is { } view) Navigate(view, url);
+        else _ = AddTabAsync(url);
+    }
+
+    private string GetSearchUrlPrefix()
+        => (_data.Preferences?.SearchEngine ?? "DuckDuckGo") switch
+        {
+            "Google" => "https://www.google.com/search?q=",
+            "Bing" => "https://www.bing.com/search?q=",
+            "Brave Search" => "https://search.brave.com/search?q=",
+            _ => "https://duckduckgo.com/?q="
+        };
+}
