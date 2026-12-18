@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using GLASS.Windows.Models;
 
 namespace GLASS.Windows;
@@ -34,13 +35,37 @@ public partial class MainWindow
         ShowBookmarksCheck.IsChecked = preferences.ShowBookmarksBar;
         RestoreSessionCheck.IsChecked = preferences.RestoreSession;
         RefreshBookmarkBar();
-        SettingsDrawer.Visibility = SettingsDrawer.Visibility == Visibility.Visible
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        if (SettingsDrawer.Visibility == Visibility.Visible)
+            HideSettingsDrawer();
+        else
+            ShowSettingsDrawer();
     }
 
     private void CloseSettingsButton_Click(object sender, RoutedEventArgs e)
-        => SettingsDrawer.Visibility = Visibility.Collapsed;
+        => HideSettingsDrawer();
+
+    private void ShowSettingsDrawer()
+    {
+        SettingsDrawer.Visibility = Visibility.Visible;
+        SettingsDrawer.Opacity = 0;
+        SettingsDrawerTransform.X = 24;
+        var easing = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        SettingsDrawer.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = easing });
+        SettingsDrawerTransform.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(24, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = easing });
+    }
+
+    private void HideSettingsDrawer()
+    {
+        if (SettingsDrawer.Visibility != Visibility.Visible) return;
+        var easing = new QuadraticEase { EasingMode = EasingMode.EaseIn };
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(130)) { EasingFunction = easing };
+        fade.Completed += (_, _) => SettingsDrawer.Visibility = Visibility.Collapsed;
+        SettingsDrawer.BeginAnimation(OpacityProperty, fade);
+        SettingsDrawerTransform.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(0, 18, TimeSpan.FromMilliseconds(150)) { EasingFunction = easing });
+    }
 
     private void ApplySettingsButton_Click(object sender, RoutedEventArgs e)
     {
@@ -55,7 +80,7 @@ public partial class MainWindow
 
         ApplyPreferences();
         SaveData();
-        SettingsDrawer.Visibility = Visibility.Collapsed;
+        HideSettingsDrawer();
         StatusText.Text = "Настройки GLASS сохранены";
     }
 
