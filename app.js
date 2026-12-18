@@ -115,7 +115,7 @@ function appearancePanel(){
  [["opacityControl","opacity","opacityValue","%"],["blurControl","blur","blurValue"," px"],["radiusControl","radius","radiusValue"," px"]].forEach(([id,key,out,suffix])=>$("#"+id).addEventListener("input",e=>{const val=Number(e.target.value);applyAppearance({[key]:val});$("#"+out).textContent=val+suffix}));
  $("#doneAppearance").addEventListener("click",close);
 }
-function menuPanel(){show(panelHead("GLASS","Control center","Everything in one place.")+
+function renderMenuPanel(){show(panelHead("GLASS","Control center","Everything in one place.")+
  '<div class="panel-list">'+[
  ["⌗","Tabs","Manage open tabs","tabs"],["◈","Spaces","Switch browsing spaces","spaces"],["◷","History","Recently visited pages","history"],["☆","Saved","Bookmarks and reading list","saved"],["▤","Library","Your browsing collection","library"],["⚙","Settings","Appearance and preferences","settings"]
  ].map(x=>'<button class="panel-row" data-panel="'+x[3]+'"><span class="row-icon">'+x[0]+'</span><span class="row-main"><strong>'+x[1]+'</strong><small>'+x[2]+'</small></span><span class="row-trail">›</span></button>').join("")+'</div>')}
@@ -287,7 +287,7 @@ function appearancePanel(){
 /* Private browsing: isolated in-memory tabs and no history writes */
 let glassPrivateMode=false;
 let glassPrivateTabs=[];
-const glassOriginalMenuPanel=menuPanel;
+const glassOriginalMenuPanel=renderMenuPanel;
 const glassOriginalTabsPanel=renderTabsPanel;
 function glassSetPrivateMode(enabled){
   glassPrivateMode=!!enabled;
