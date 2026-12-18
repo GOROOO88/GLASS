@@ -10,7 +10,7 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
 - Local bookmarks, browsing history, recently closed tabs and session restore stored under %LOCALAPPDATA%\GLASS.
 - A native downloads manager with progress, saved download history, collision-safe filenames and quick open-file / open-folder actions. Files are stored under %LOCALAPPDATA%\GLASS\Downloads.
 - A redesigned GLASS workspace with a persistent navigation rail, tab strip, address controls, favorites bar and a slide-out settings drawer.
-- User settings persisted locally: Midnight / Obsidian / Frost themes, five accent colors, comfortable / compact density, optional sidebar and favorites bar, and startup session restore.
+- User settings persisted locally: Midnight / Obsidian / Frost themes, five preset accent colors or a custom HEX color, adjustable panel transparency, comfortable / compact density, optional sidebar and favorites bar, and startup session restore.
 - Configurable default search provider: DuckDuckGo, Google, Bing or Brave Search. The new-tab search and address-bar search use the selected provider.
 - Ctrl+Shift+T tab restore and a custom GLASS new-tab page.
 - HTTP(S)-only navigation; unsupported protocols are blocked in this first MVP.
