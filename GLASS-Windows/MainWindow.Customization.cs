@@ -34,6 +34,8 @@ public partial class MainWindow
         SelectComboItem(AccentBox, preferences.Accent);
         SelectComboItem(DensityBox, preferences.Density);
         SelectComboItem(SearchEngineBox, preferences.SearchEngine);
+        CustomAccentBox.Text = preferences.Accent.StartsWith('#') ? preferences.Accent : "";
+        SurfaceOpacitySlider.Value = Math.Clamp(preferences.SurfaceOpacity, 65, 100);
         ShowSidebarCheck.IsChecked = preferences.ShowSidebar;
         ShowBookmarksCheck.IsChecked = preferences.ShowBookmarksBar;
         RestoreSessionCheck.IsChecked = preferences.RestoreSession;
@@ -74,9 +76,11 @@ public partial class MainWindow
     {
         var preferences = _data.Preferences ??= new BrowserPreferences();
         preferences.Theme = SelectedComboText(ThemeBox, "Midnight");
-        preferences.Accent = SelectedComboText(AccentBox, "Violet");
+        var customAccent = CustomAccentBox.Text.Trim();
+        preferences.Accent = IsHexColor(customAccent) ? customAccent : SelectedComboText(AccentBox, "Violet");
         preferences.Density = SelectedComboText(DensityBox, "Comfortable");
         preferences.SearchEngine = SelectedComboText(SearchEngineBox, "DuckDuckGo");
+        preferences.SurfaceOpacity = (int)Math.Round(SurfaceOpacitySlider.Value);
         preferences.ShowSidebar = ShowSidebarCheck.IsChecked == true;
         preferences.ShowBookmarksBar = ShowBookmarksCheck.IsChecked == true;
         preferences.RestoreSession = RestoreSessionCheck.IsChecked == true;
@@ -98,9 +102,10 @@ public partial class MainWindow
         };
 
         SetBrush("GlassCanvas", palette[0]);
-        SetBrush("GlassSurface", palette[1]);
-        SetBrush("GlassSurfaceRaised", palette[2]);
-        SetBrush("GlassBorder", palette[3]);
+        var opacity = Math.Clamp(preferences.SurfaceOpacity, 65, 100) / 100d;
+        SetBrush("GlassSurface", palette[1], opacity);
+        SetBrush("GlassSurfaceRaised", palette[2], Math.Min(1, opacity + .04));
+        SetBrush("GlassBorder", palette[3], Math.Min(1, opacity + .12));
         SetBrush("GlassText", palette[4]);
         SetBrush("GlassMuted", palette[5]);
         SetBrush("GlassHover", preferences.Theme switch
@@ -122,7 +127,8 @@ public partial class MainWindow
             "Emerald" => "#67D6A0",
             "Amber" => "#F2B96B",
             "Rose" => "#F28FAF",
-            _ => "#A78BFA"
+            "Violet" => "#A78BFA",
+            _ => IsHexColor(preferences.Accent) ? preferences.Accent : "#A78BFA"
         };
         SetBrush("GlassAccent", accent);
 
@@ -140,10 +146,21 @@ public partial class MainWindow
         RefreshBookmarkBar();
     }
 
-    private static void SetBrush(string key, string hex)
+    private static void SetBrush(string key, string hex, double opacity = 1)
     {
         var color = (Color)ColorConverter.ConvertFromString(hex);
-        Application.Current.Resources[key] = new SolidColorBrush(color);
+        Application.Current.Resources[key] = new SolidColorBrush(color) { Opacity = opacity };
+    }
+
+    private static bool IsHexColor(string value)
+        => (value.Length == 7 || value.Length == 9)
+            && value[0] == '#'
+            && value.Skip(1).All(Uri.IsHexDigit);
+
+    private void SurfaceOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (SurfaceOpacityLabel is not null)
+            SurfaceOpacityLabel.Text = $"{(int)Math.Round(e.NewValue)}%";
     }
 
     private static void SelectComboItem(ComboBox combo, string value)
