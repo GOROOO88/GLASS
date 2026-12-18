@@ -38,6 +38,9 @@ test('tab host labels tolerate malformed saved URLs', () => {
 test('history and saved pages expose safe open actions', () => {
   assert.match(app, /data-open-url/);
   assert.match(app, /function safeHttpUrl\(value\)/);
+  assert.match(app, /function readList\(key\)/);
+  assert.match(app, /readList\("glass-tabs"\)/);
+  assert.match(app, /readList\("glass-saved"\)/);
   assert.match(app, /data-save=/);
   assert.match(css, /\.tab-card-actions \.tab-open\[data-save\]/);
   assert.match(css, /\.row-remove\[data-open-url\]/);
