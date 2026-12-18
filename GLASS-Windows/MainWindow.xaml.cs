@@ -122,7 +122,6 @@ public partial class MainWindow : Window
         header.Children.Add(title);
         header.Children.Add(close);
         tab.Header = header;
-        tab.Content = view;
         tab.Tag = new TabEntry(view, title);
 
         BrowserTabs.Items.Add(tab);
