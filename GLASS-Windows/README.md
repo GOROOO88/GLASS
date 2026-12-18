@@ -42,4 +42,3 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
     dotnet publish GLASS-Windows/GLASS.Windows.csproj -c Release -r win-x64 --self-contained true -o artifacts/windows
 
 The regular browser profile, cookies, history and bookmarks stay on the local PC. A private window uses WebView2 InPrivate mode and does not restore or write browsing history, session tabs, recently closed tabs or download history. Cookies and other site data are discarded after all private windows close. Favorites added in a private window last only for that window. Downloaded files remain on the device, and websites, the selected search provider and network operators can still observe activity. This MVP does not sync browser data to the cloud. Per-site permission UI, password management, extensions and cloud sync are not claimed as implemented yet.
-

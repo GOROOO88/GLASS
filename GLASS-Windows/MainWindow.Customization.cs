@@ -311,4 +311,3 @@ public partial class MainWindow
             _ => "https://duckduckgo.com/?q="
         };
 }
-

@@ -571,4 +571,3 @@ public partial class MainWindow : Window
 }
 
 internal sealed record TabEntry(WebView2 View, TextBlock Title);
-
