@@ -1,3 +1,6 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using Microsoft.Web.WebView2.Core;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -158,6 +161,97 @@ public partial class MainWindow
         if (sender is not Button { Tag: string url }) return;
         if (ActiveView is { } view) Navigate(view, url);
         else _ = AddTabAsync(url);
+    }
+
+
+    private readonly ObservableCollection<BrowserDownloadEntry> _downloadItems = new();
+
+    private void InitializeDownloads()
+    {
+        _downloadItems.Clear();
+        foreach (var item in _data.Downloads.OrderByDescending(item => item.StartedAt))
+            _downloadItems.Add(item);
+    }
+
+    private void DownloadsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new DownloadsWindow(_downloadItems) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void Core_DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        try
+        {
+            var operation = args.DownloadOperation;
+            var folder = Path.Combine(_appFolder, "Downloads");
+            Directory.CreateDirectory(folder);
+
+            var suggestedName = Path.GetFileName(operation.ResultFilePath);
+            if (string.IsNullOrWhiteSpace(suggestedName))
+                suggestedName = "download";
+            foreach (var invalid in Path.GetInvalidFileNameChars())
+                suggestedName = suggestedName.Replace(invalid, '_');
+
+            var destination = CreateUniqueDownloadPath(folder, suggestedName);
+            args.ResultFilePath = destination;
+            args.Handled = true;
+
+            var entry = new BrowserDownloadEntry
+            {
+                Name = suggestedName,
+                Url = operation.Uri,
+                FilePath = destination,
+                StartedAt = DateTimeOffset.UtcNow,
+                Status = "Загружается",
+                BytesReceived = operation.BytesReceived,
+                TotalBytes = operation.TotalBytesToReceive
+            };
+            _data.Downloads.Insert(0, entry);
+            _downloadItems.Insert(0, entry);
+            SaveData();
+            StatusText.Text = "Загрузка: " + suggestedName;
+
+            operation.BytesReceivedChanged += (_, _) => Dispatcher.Invoke(() =>
+            {
+                entry.BytesReceived = operation.BytesReceived;
+                entry.TotalBytes = operation.TotalBytesToReceive;
+            });
+
+            operation.StateChanged += (_, _) => Dispatcher.Invoke(() =>
+            {
+                entry.BytesReceived = operation.BytesReceived;
+                entry.TotalBytes = operation.TotalBytesToReceive;
+                entry.Status = operation.State switch
+                {
+                    CoreWebView2DownloadState.Completed => "Завершено",
+                    CoreWebView2DownloadState.Interrupted => "Прервано",
+                    _ => "Загружается"
+                };
+                SaveData();
+                StatusText.Text = entry.Status + ": " + entry.Name;
+            });
+        }
+        catch (Exception ex)
+        {
+            args.Cancel = true;
+            StatusText.Text = "Не удалось начать загрузку: " + ex.Message;
+        }
+    }
+
+    private static string CreateUniqueDownloadPath(string folder, string fileName)
+    {
+        var candidate = Path.Combine(folder, fileName);
+        if (!File.Exists(candidate)) return candidate;
+
+        var name = Path.GetFileNameWithoutExtension(fileName);
+        var extension = Path.GetExtension(fileName);
+        for (var index = 1; index < 10000; index++)
+        {
+            candidate = Path.Combine(folder, $"{name} ({index}){extension}");
+            if (!File.Exists(candidate)) return candidate;
+        }
+        return Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
     }
 
     private string GetSearchUrlPrefix()
