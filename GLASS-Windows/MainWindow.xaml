@@ -161,6 +161,9 @@
                         Background="{DynamicResource GlassSurface}"
                         BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
                         CornerRadius="18" Visibility="Collapsed">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="SettingsDrawerTransform" X="24" />
+                    </Border.RenderTransform>
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
