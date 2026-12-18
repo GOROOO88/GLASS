@@ -53,6 +53,7 @@ public partial class MainWindow : Window
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GLASS");
     private CoreWebView2Environment? _environment;
     private BrowserData _data = new();
+    private bool _restoringSession;
     private string DataPath => Path.Combine(_appFolder, "browser-data.json");
 
     public MainWindow() => InitializeComponent();
@@ -65,7 +66,21 @@ public partial class MainWindow : Window
             _data = BrowserData.Load(DataPath);
             var userDataFolder = Path.Combine(_appFolder, "WebView2");
             _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-            await AddTabAsync();
+            var savedTabs = _data.OpenTabs.Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank").Take(20).ToList();
+            _restoringSession = true;
+            try
+            {
+                if (savedTabs.Count == 0)
+                    await AddTabAsync();
+                else
+                    foreach (var item in savedTabs)
+                        await AddTabAsync(item.Url);
+            }
+            finally
+            {
+                _restoringSession = false;
+            }
+            PersistOpenTabs();
             StatusText.Text = "Профиль готов · данные хранятся локально";
         }
         catch (Exception ex)
@@ -186,6 +201,7 @@ public partial class MainWindow : Window
             core.NavigateToString(NewTabHtml);
         else
             Navigate(view, address);
+        PersistOpenTabs();
 
         return view;
     }
@@ -289,6 +305,8 @@ public partial class MainWindow : Window
             await AddTabAsync();
 
         BrowserTabs.Items.Remove(tab);
+        PersistOpenTabs();
+        SaveData();
         if (ActiveView is { } active) UpdateNavigationButtons(active);
     }
 
@@ -371,9 +389,30 @@ public partial class MainWindow : Window
     private void RecordHistory(string? url, string? title)
     {
         if (!IsAllowedUrl(url) || url == "about:blank") return;
+        PersistOpenTabs();
         _data.History.Insert(0, new BrowserHistoryEntry(
             string.IsNullOrWhiteSpace(title) ? url! : title, url!, DateTimeOffset.UtcNow));
         if (_data.History.Count > 500) _data.History.RemoveRange(500, _data.History.Count - 500);
+        SaveData();
+    }
+
+    private void PersistOpenTabs()
+    {
+        if (_restoringSession) return;
+        _data.OpenTabs = BrowserTabs.Items.OfType<TabItem>()
+            .Select(item => item.Tag as TabEntry)
+            .Where(entry => entry is not null)
+            .Select(entry => new BrowserSessionTab(
+                string.IsNullOrWhiteSpace(entry!.View.CoreWebView2?.DocumentTitle) ? "Новая вкладка" : entry.View.CoreWebView2!.DocumentTitle,
+                entry.View.Source?.ToString() ?? ""))
+            .Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank")
+            .Take(20)
+            .ToList();
+    }
+
+    private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        PersistOpenTabs();
         SaveData();
     }
 
