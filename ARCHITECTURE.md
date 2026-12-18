@@ -46,6 +46,6 @@ The first iOS source scaffold lives in `GLASS-iOS/App`. It is source code, not y
 - Phase 0: architecture and native source scaffold.
 - Phase 1: working iOS browser shell and tab lifecycle.
 - Phase 2: bookmarks, history UI, downloads, private mode and content controls.
-- Phase 3: Android and Windows clients using their native browser components.
+- Phase 3: Android and Windows clients using their native browser components. Windows WebView2 MVP source is now in GLASS-Windows; the x64 build is validated separately.
 - Phase 4: encrypted cloud sync and account/device management.
 - Phase 5: optional AI tools and advanced browser features.
