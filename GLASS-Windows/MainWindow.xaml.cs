@@ -64,9 +64,13 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(_appFolder);
             _data = BrowserData.Load(DataPath);
+            _data.Preferences ??= new BrowserPreferences();
+            ApplyPreferences();
             var userDataFolder = Path.Combine(_appFolder, "WebView2");
             _environment = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-            var savedTabs = _data.OpenTabs.Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank").Take(20).ToList();
+            var savedTabs = _data.Preferences.RestoreSession
+                ? _data.OpenTabs.Where(item => IsAllowedUrl(item.Url) && item.Url != "about:blank").Take(20).ToList()
+                : [];
             _restoringSession = true;
             try
             {
@@ -199,7 +203,7 @@ public partial class MainWindow : Window
         if (!forPopup)
         {
             if (string.IsNullOrWhiteSpace(address))
-                core.NavigateToString(NewTabHtml);
+                core.NavigateToString(NewTabHtml.Replace("https://duckduckgo.com/?q=", GetSearchUrlPrefix(), StringComparison.Ordinal));
             else
                 Navigate(view, address);
         }
@@ -215,7 +219,7 @@ public partial class MainWindow : Window
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 
-    private static string NormalizeAddress(string input)
+    private string NormalizeAddress(string input)
     {
         var value = input.Trim();
         if (string.IsNullOrWhiteSpace(value)) return "https://duckduckgo.com/";
@@ -225,7 +229,7 @@ public partial class MainWindow : Window
             return direct.AbsoluteUri;
 
         if (value.Contains(' ') || !value.Contains('.'))
-            return "https://duckduckgo.com/?q=" + Uri.EscapeDataString(value);
+            return GetSearchUrlPrefix() + Uri.EscapeDataString(value);
 
         if (Uri.TryCreate("https://" + value, UriKind.Absolute, out var withScheme))
             return withScheme.AbsoluteUri;
