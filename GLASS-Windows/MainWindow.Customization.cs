@@ -165,12 +165,22 @@ public partial class MainWindow
 
 
     private readonly ObservableCollection<BrowserDownloadEntry> _downloadItems = new();
+    private readonly HashSet<string> _reservedDownloadPaths = new(StringComparer.OrdinalIgnoreCase);
 
     private void InitializeDownloads()
     {
         _downloadItems.Clear();
+        var changed = false;
         foreach (var item in _data.Downloads.OrderByDescending(item => item.StartedAt))
+        {
+            if (item.Status == "Загружается")
+            {
+                item.Status = "Прервано";
+                changed = true;
+            }
             _downloadItems.Add(item);
+        }
+        if (changed) SaveData();
     }
 
     private void DownloadsButton_Click(object sender, RoutedEventArgs e)
@@ -242,19 +252,21 @@ public partial class MainWindow
     private static long ToLong(ulong? value)
         => value.HasValue ? (long)Math.Min(value.Value, (ulong)long.MaxValue) : 0;
 
-    private static string CreateUniqueDownloadPath(string folder, string fileName)
+    private string CreateUniqueDownloadPath(string folder, string fileName)
     {
-        var candidate = Path.Combine(folder, fileName);
-        if (!File.Exists(candidate)) return candidate;
-
         var name = Path.GetFileNameWithoutExtension(fileName);
         var extension = Path.GetExtension(fileName);
-        for (var index = 1; index < 10000; index++)
+        for (var index = 0; index < 10000; index++)
         {
-            candidate = Path.Combine(folder, $"{name} ({index}){extension}");
-            if (!File.Exists(candidate)) return candidate;
+            var candidateName = index == 0 ? fileName : $"{name} ({index}){extension}";
+            var candidate = Path.Combine(folder, candidateName);
+            if (!File.Exists(candidate) && _reservedDownloadPaths.Add(candidate))
+                return candidate;
         }
-        return Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
+
+        var fallback = Path.Combine(folder, $"{Guid.NewGuid():N}{extension}");
+        _reservedDownloadPaths.Add(fallback);
+        return fallback;
     }
 
     private string GetSearchUrlPrefix()
