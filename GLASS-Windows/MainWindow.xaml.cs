@@ -129,7 +129,7 @@ public partial class MainWindow : Window
             }
             else if (BrowserTabs.SelectedItem == tab)
             {
-                AddressBox.Text = args.Uri;
+                AddressBox.Text = args.Uri == "about:blank" ? "" : args.Uri;
                 StatusText.Text = "Загрузка…";
             }
         };
@@ -138,7 +138,8 @@ public partial class MainWindow : Window
         {
             if (BrowserTabs.SelectedItem == tab)
             {
-                AddressBox.Text = core.Source?.ToString() ?? "";
+                var completedUrl = core.Source?.ToString();
+                AddressBox.Text = IsAllowedUrl(completedUrl) && completedUrl != "about:blank" ? completedUrl! : "";
                 UpdateNavigationButtons(view);
                 StatusText.Text = args.IsSuccess ? "Готово" : "Страница не загрузилась";
             }
