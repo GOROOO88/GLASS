@@ -99,7 +99,7 @@ function listPanel(type){
  content.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{data.splice(Number(b.dataset.remove),1);write("glass-"+type,data);listPanel(type)}));
  content.querySelectorAll("[data-open-url]").forEach(b=>b.addEventListener("click",()=>openStoredUrl(b.dataset.openUrl)));
 }
-function tabsPanel(filter=""){
+function renderTabsPanel(filter=""){
  const tabs=readList("glass-tabs");
  const saved=readList("glass-saved");
  const savedUrls=new Set(saved.map(item=>safeHttpUrl(item.url)).filter(Boolean));
@@ -257,7 +257,7 @@ function appearancePanel(){
 let glassPrivateMode=false;
 let glassPrivateTabs=[];
 const glassOriginalMenuPanel=menuPanel;
-const glassOriginalTabsPanel=tabsPanel;
+const glassOriginalTabsPanel=renderTabsPanel;
 function glassSetPrivateMode(enabled){
   glassPrivateMode=!!enabled;
   document.body.classList.toggle("private-mode",glassPrivateMode);
