@@ -48,7 +48,7 @@ test('desktop searches open external sites in a separate browser tab', () => {
   assert.match(app, /function renderMenuPanel/);
   assert.match(app, /const glassOriginalMenuPanel=renderMenuPanel/);
   assert.match(app, /glass-recent-closed/);
-  assert.match(app, /if(!glassPrivateMode)glassPrivateTabs=\[\]/);
+  assert.match(app, /if\(!glassPrivateMode\)glassPrivateTabs=\[\]/);
   assert.match(app, /\$\("#desktopTabsButton"\)\.addEventListener\("click",\(\)=>listPanel\("tabs"\)\)/);
 });
 
