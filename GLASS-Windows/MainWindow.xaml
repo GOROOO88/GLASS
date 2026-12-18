@@ -28,6 +28,8 @@
                             ToolTip="Закладки и история" Click="MoreButton_Click" />
                     <Button Content="◷" FontSize="19" Height="44" Margin="2,3"
                             ToolTip="Недавно закрытые вкладки" Click="MoreButton_Click" />
+                    <Button Content="↓" FontSize="18" Height="44" Margin="2,3"
+                            ToolTip="Загрузки" Click="DownloadsButton_Click" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom">
                     <TextBlock Text="LOCAL" Foreground="{DynamicResource GlassMuted}"
@@ -102,6 +104,7 @@
                         <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
                         <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="44" />
                     </Grid.ColumnDefinitions>
                     <Button x:Name="BackButton" Grid.Column="0" Content="‹" FontSize="23"
                             Padding="0" Click="BackButton_Click" ToolTip="Назад (Alt+←)"
@@ -122,6 +125,9 @@
                     <Button x:Name="MoreButton" Grid.Column="6" Content="☷"
                             FontSize="17" Padding="0" Click="MoreButton_Click"
                             ToolTip="Библиотека" />
+                    <Button x:Name="DownloadsButton" Grid.Column="7" Content="↓"
+                            FontSize="17" Padding="0" Click="DownloadsButton_Click"
+                            ToolTip="Загрузки" />
                 </Grid>
             </Border>
 
