@@ -8,7 +8,7 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
 - Multiple independent WebView2 tabs, including pop-up links routed into new tabs.
 - Address/search bar, back, forward, reload, keyboard shortcuts.
 - Local bookmarks and browsing history stored under %LOCALAPPDATA%\GLASS.
-- A custom GLASS new-tab page and a dark violet desktop interface.
+- A custom GLASS new-tab page, a dark violet desktop interface, and Ctrl+Shift+T tab restore.
 - HTTP(S)-only navigation; unsupported protocols are blocked in this first MVP.
 
 ## Requirements
