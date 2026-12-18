@@ -10,6 +10,8 @@
         <SolidColorBrush x:Key="GlassAccent" Color="#A78BFA" />
         <SolidColorBrush x:Key="GlassText" Color="#E9E4F4" />
         <SolidColorBrush x:Key="GlassMuted" Color="#918AA3" />
+        <SolidColorBrush x:Key="GlassHover" Color="#252039" />
+        <SolidColorBrush x:Key="GlassSelected" Color="#29223D" />
         <Style TargetType="{x:Type Button}">
             <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
             <Setter Property="Background" Value="{DynamicResource GlassSurfaceRaised}" />
@@ -30,7 +32,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#252039" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource GlassHover}" />
                                 <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource GlassAccent}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
@@ -101,7 +103,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#29223D" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource GlassSelected}" />
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource GlassAccent}" />
                                 <Setter Property="Foreground" Value="{DynamicResource GlassText}" />
                             </Trigger>
