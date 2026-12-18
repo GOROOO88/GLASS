@@ -8,7 +8,10 @@ Native Windows browser shell using WPF and Microsoft Edge WebView2 (Chromium/Bli
 - Multiple independent WebView2 tabs, including pop-up links routed into new tabs and session restore after restart.
 - Address/search bar, back, forward, reload, keyboard shortcuts.
 - Local bookmarks, browsing history and recently closed tabs stored under %LOCALAPPDATA%\GLASS.
-- A custom GLASS new-tab page, a dark violet desktop interface, and Ctrl+Shift+T tab restore.
+- A redesigned GLASS workspace with a persistent navigation rail, tab strip, address controls, favorites bar and a slide-out settings drawer.
+- User settings persisted locally: Midnight / Obsidian / Frost themes, five accent colors, comfortable / compact density, optional sidebar and favorites bar, and startup session restore.
+- Configurable default search provider: DuckDuckGo, Google, Bing or Brave Search. The new-tab search and address-bar search use the selected provider.
+- Ctrl+Shift+T tab restore and a custom GLASS new-tab page.
 - HTTP(S)-only navigation; unsupported protocols are blocked in this first MVP.
 
 ## Keyboard
