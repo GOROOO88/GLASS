@@ -75,3 +75,36 @@ button,a,input,textarea,select{touch-action:manipulation;-webkit-tap-highlight-c
 @supports not (backdrop-filter:blur(1px)){.desktop-rail,.browser-chrome,.recent-list{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(18,16,28,.96)}}
 @media(prefers-reduced-transparency:reduce){.desktop-rail,.browser-chrome,.recent-list,.search{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(18,16,28,.96)!important}}
 @media(min-width:1000px){.tabs-home,.recent-block{content-visibility:auto;contain-intrinsic-size:auto 260px}}
+
+/* Desktop tab strip: compact, scrollable tabs with independent close targets. */
+.desktop-tab-items{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none;padding:1px 2px}
+.desktop-tab-items::-webkit-scrollbar{display:none}
+.desktop-tab-entry{display:flex;align-items:center;min-width:0;max-width:230px;height:34px;border:1px solid rgba(255,255,255,.075);border-radius:10px;background:rgba(255,255,255,.035);transition:background .18s ease,border-color .18s ease}
+.desktop-tab-entry:hover{border-color:rgba(var(--accent-rgb),.28);background:rgba(var(--accent-rgb),.075)}
+.desktop-tab-open{display:flex;align-items:center;gap:8px;min-width:0;height:100%;padding:0 7px 0 10px;border:0;background:transparent;color:#aaa5b7;text-align:left;font-size:10px}
+.desktop-tab-favicon{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:6px;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 9px 'DM Mono',monospace}
+.desktop-tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:145px}
+.desktop-tab-close{width:25px;height:25px;flex:none;margin-right:4px;border:0;border-radius:7px;background:transparent;color:#777386;font-size:16px;line-height:1;cursor:pointer}
+.desktop-tab-close:hover{background:rgba(255,100,120,.12);color:#ff9eaa}
+.desktop-tab-empty{color:#777386;font-size:9px;white-space:nowrap}
+.recent-list{align-items:stretch;flex-wrap:wrap}
+.recent-item{display:flex;align-items:center;gap:10px;min-width:min(100%,260px);max-width:calc(50% - 6px);flex:1;padding:8px 10px;border:1px solid rgba(255,255,255,.065);border-radius:12px;background:rgba(255,255,255,.025)}
+.recent-item-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:rgba(var(--accent-rgb),.12);color:var(--accent);font:700 10px 'DM Mono',monospace}
+.recent-item-copy{display:grid;gap:4px;min-width:0;flex:1}
+.recent-item-copy strong,.recent-item-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-item-copy strong{font-size:10px;color:#ded9e9;font-weight:600}
+.recent-item-copy small{font-size:8px;color:#777386}
+.recent-item>button{width:30px;height:30px;flex:none;border:1px solid rgba(var(--accent-rgb),.18);border-radius:9px;background:rgba(var(--accent-rgb),.08);color:#d8caff;cursor:pointer}
+.recent-item>button:hover{background:rgba(var(--accent-rgb),.17);transform:translateY(-1px)}
+@media(max-width:999px){.recent-item{max-width:100%;min-width:100%}}
+/* Quiet motion: short entrances and responsive hover feedback, no layout animation. */
+@keyframes glass-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glass-orbit{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:.9;transform:scale(1.04)}}
+@media(min-width:1000px){
+ .browser-chrome{animation:glass-enter .42s cubic-bezier(.2,.7,.25,1) both}
+ .hero{animation:glass-enter .5s .04s cubic-bezier(.2,.7,.25,1) both}
+ .space-card{transition:transform .22s cubic-bezier(.2,.7,.25,1),border-color .22s ease,background .22s ease,box-shadow .22s ease}
+ .space-card:hover{transform:translateY(-3px)}
+ .rail-brand-mark{animation:glass-orbit 8s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){.browser-chrome,.hero,.rail-brand-mark{animation:none!important}.space-card:hover,.recent-item>button:hover{transform:none}}
