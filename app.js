@@ -32,7 +32,7 @@ function safeHostLabel(value){
  const url=safeHttpUrl(value);if(!url)return "?";
  try{return new URL(url).hostname.replace(/^www\./,"").slice(0,1).toUpperCase()||"?"}catch{return "?"}
 }
-function openStoredUrl(value){const url=safeHttpUrl(value);if(url)window.location.assign(url)}
+function openStoredUrl(value){const url=safeHttpUrl(value);if(!url)return;if(window.matchMedia("(min-width: 1000px)").matches){const opened=window.open(url,"_blank");if(opened)opened.opener=null;else window.location.assign(url)}else window.location.assign(url)}
 $("#closeDialog").addEventListener("click",close);
 dialog.addEventListener("click",e=>{if(e.target===dialog)close()});
 function panelHead(kicker,title,copy=""){return '<p class="eyebrow">'+kicker+'</p><h2 class="dialog-title">'+title+'</h2>'+(copy?'<p class="dialog-copy">'+copy+'</p>':"")}
